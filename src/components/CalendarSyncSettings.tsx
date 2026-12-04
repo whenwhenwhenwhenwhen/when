@@ -2,11 +2,10 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { useQuery, useMutation, useAction } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import { Id } from "../../convex/_generated/dataModel";
-import { getConfig } from "../config";
 import { cx } from "../lib/classes";
 import styles from "../styles/app.module.css";
 
-const CALENDAR_NONCE_KEY = "whengames_calendar_oauth_nonce";
+import { CALENDAR_OAUTH_KEY } from "./CalendarCallbackPage";
 const CALENDAR_CONNECTED_KEY = "whengames_calendar_just_connected";
 
 interface CalendarSource {
@@ -23,7 +22,6 @@ interface CalendarSource {
 
 interface Props {
   profileId: Id<"userProfiles">;
-  userEmail?: string;
 }
 
 function formatRelativeTime(ms: number): string {
@@ -34,11 +32,13 @@ function formatRelativeTime(ms: number): string {
   return `${Math.floor(diff / 86400000)}d ago`;
 }
 
-export function CalendarSyncSettings({ profileId, userEmail }: Props) {
+export function CalendarSyncSettings({ profileId }: Props) {
   const sources = useQuery(api.calendarSources.getForProfile, { profileId });
   const updateSelectedCalendars = useMutation(api.calendarSources.updateSelectedCalendars);
   const saveIcsUrlMut = useMutation(api.calendarSources.saveIcsUrl);
   const removeSourceMut = useMutation(api.calendarSources.removeSource);
+  const startGoogleAuthorization = useMutation(api.calendarSources.startGoogleAuthorization);
+  const [connectingGoogle, setConnectingGoogle] = useState(false);
   const fetchGoogleCalendars = useAction(api.calendarSources.fetchGoogleCalendars);
 
   const [icsUrl, setIcsUrl] = useState("");
@@ -92,32 +92,21 @@ export function CalendarSyncSettings({ profileId, userEmail }: Props) {
     void refreshCalendarList();
   }, [googleSource, refreshCalendarList]);
 
-  const handleConnectGoogle = useCallback(() => {
-    const config = getConfig();
-    const nonce = crypto.randomUUID();
-    sessionStorage.setItem(CALENDAR_NONCE_KEY, nonce);
-    const returnUrl = new URL(window.location.href);
-    returnUrl.searchParams.set("settings", "calendar");
-    const currentPath =
-      returnUrl.pathname + returnUrl.search + returnUrl.hash;
-    const state = `${nonce}|${currentPath}`;
-
-    const authUrl = new URL("https://accounts.google.com/o/oauth2/v2/auth");
-    authUrl.searchParams.set("client_id", config.GOOGLE_CLIENT_ID);
-    authUrl.searchParams.set("redirect_uri", `${config.CONVEX_SITE_URL}/auth/google/calendar-callback`);
-    authUrl.searchParams.set("response_type", "code");
-    authUrl.searchParams.set(
-      "scope",
-      "openid email https://www.googleapis.com/auth/calendar.readonly",
-    );
-    authUrl.searchParams.set("include_granted_scopes", "true");
-    authUrl.searchParams.set("access_type", "offline");
-    authUrl.searchParams.set("prompt", "consent");
-    authUrl.searchParams.set("state", state);
-    if (userEmail) authUrl.searchParams.set("login_hint", userEmail);
-
-    window.location.href = authUrl.toString();
-  }, [userEmail]);
+  const handleConnectGoogle = useCallback(async () => {
+    setConnectingGoogle(true);
+    setCalendarListError(null);
+    try {
+      const { url, state } = await startGoogleAuthorization({});
+      const returnUrl = new URL(window.location.href);
+      returnUrl.searchParams.set("settings", "calendar");
+      const redirect = returnUrl.pathname + returnUrl.search + returnUrl.hash;
+      sessionStorage.setItem(CALENDAR_OAUTH_KEY, JSON.stringify({ state, redirect }));
+      window.location.assign(url);
+    } catch {
+      setConnectingGoogle(false);
+      setCalendarListError("Could not start Google Calendar authorization. Try again.");
+    }
+  }, [startGoogleAuthorization]);
 
   const handleCalendarToggle = useCallback(
     async (calendarId: string, checked: boolean) => {
@@ -180,9 +169,10 @@ export function CalendarSyncSettings({ profileId, userEmail }: Props) {
         {!googleSource ? (
           <button
             onClick={handleConnectGoogle}
+            disabled={connectingGoogle}
             className={styles.buttonPrimary}
           >
-            Connect Google Calendar
+            {connectingGoogle ? "Connecting…" : "Connect Google Calendar"}
           </button>
         ) : (
           <div className={styles.stackTight}>

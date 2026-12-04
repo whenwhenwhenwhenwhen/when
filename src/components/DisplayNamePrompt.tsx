@@ -1,7 +1,5 @@
 import { useState } from "react";
-import { useLocation } from "react-router";
-import { useGoogleAuth } from "../lib/authClient";
-import { GoogleIcon } from "./GoogleIcon";
+import { SignInButtons } from "./SignInButtons";
 import styles from "../styles/app.module.css";
 
 interface Props {
@@ -11,19 +9,12 @@ interface Props {
 
 export function DisplayNamePrompt({ currentName, onSubmit }: Props) {
   const [name, setName] = useState(currentName);
-  const { signIn } = useGoogleAuth();
-  const location = useLocation();
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (name.trim()) {
       onSubmit(name.trim());
     }
-  };
-
-  const handleLogin = () => {
-    const currentPath = location.pathname + location.search + location.hash;
-    signIn(currentPath);
   };
 
   return (
@@ -47,16 +38,8 @@ export function DisplayNamePrompt({ currentName, onSubmit }: Props) {
         >
           Guest
         </button>
-        <button
-          type="button"
-          onClick={handleLogin}
-          className={`${styles.buttonPrimary} ${styles.displayLogin}`}
-        >
-          <GoogleIcon />
-          Login
-        </button>
-        <span>Use Google account to access saved availabilities, changes across devices &amp; more</span>
       </form>
+      <SignInButtons />
     </div>
   );
 }

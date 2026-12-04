@@ -20,7 +20,7 @@ import {
   getCurrentProfile,
   googlyAuth,
   requireCurrentProfile,
-  requireGoogleProfile,
+  requireSignedInProfile,
 } from "./lib/auth";
 
 const PROFILE_MERGE_BATCH_SIZE = 100;
@@ -323,7 +323,7 @@ export const continueProfileMerge = internalMutation({
 });
 
 // Find or create the app profile for the component-owned identity. This is the
-// only profile bootstrap path for both anonymous and Google callers.
+// only profile bootstrap path for both anonymous and signed-in callers.
 export const ensureProfile = mutation({
   args: {
     anonymousClaim: v.optional(v.string()),
@@ -524,7 +524,7 @@ export const refreshProfileImageIfNeeded = mutation({
   handler: async (ctx) => {
     const identity = await ctx.auth.getUserIdentity();
     if (!identity) return;
-    const profile = await requireGoogleProfile(ctx);
+    const profile = await requireSignedInProfile(ctx);
 
     // Throttle: skip if checked recently
     const now = Date.now();
@@ -535,7 +535,7 @@ export const refreshProfileImageIfNeeded = mutation({
       return;
     }
 
-    // Use the current Google picture URL from the identity
+    // Use the current provider picture URL from the identity
     const imageUrl = identity.pictureUrl ?? profile.profileImageUrl;
     if (!imageUrl) return;
 

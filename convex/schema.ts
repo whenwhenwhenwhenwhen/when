@@ -12,7 +12,7 @@ export default defineSchema({
     identityId: v.string(),
     displayName: v.string(),
     profileImageUrl: v.optional(v.string()),
-    // Convex file storage ID for the cached profile image (downloaded from Google)
+    // Convex file storage ID for the cached profile image (downloaded from the sign-in provider)
     profileImageStorageId: v.optional(v.id("_storage")),
     // When the profile image was last re-downloaded (ms since epoch)
     profileImageLastCheckedAt: v.optional(v.number()),
@@ -176,6 +176,15 @@ export default defineSchema({
     .index("by_scheduleId", ["scheduleId"])
     .index("by_savedAvailability", ["savedAvailabilityId"])
     .index("by_profileId", ["profileId"]),
+
+  calendarOAuthStates: defineTable({
+    profileId: v.id("userProfiles"),
+    state: v.string(),
+    verifier: v.string(),
+    expiresAt: v.number(),
+  })
+    .index("by_state", ["state"])
+    .index("by_expiresAt", ["expiresAt"]),
 
   // External calendar sources (Google Calendar or ICS URLs)
   calendarSources: defineTable({

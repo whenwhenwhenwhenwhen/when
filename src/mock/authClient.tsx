@@ -9,23 +9,23 @@ import { type ReactNode } from "react";
 import { MOCK_ANONYMOUS_CLAIM } from "./identity";
 
 // ---------------------------------------------------------------------------
-// GoogleAuthProvider — renders children, no auth context needed
+// WhenAuthProvider — renders children, no auth context needed
 // ---------------------------------------------------------------------------
 
-export function GoogleAuthProvider({ children }: { children: ReactNode }) {
+export function WhenAuthProvider({ children }: { children: ReactNode }) {
   return <>{children}</>;
 }
 
 // ---------------------------------------------------------------------------
-// useGoogleAuth — always anonymous
+// useWhenAuth — always anonymous
 // ---------------------------------------------------------------------------
 
-export function useGoogleAuth() {
+export function useWhenAuth() {
   return {
     isLoading: false,
     isAuthenticated: false,
     token: null as string | null,
-    signIn: (_returnPath?: string) => {
+    signInWith: (_provider: "google" | "discord" | "twitch", _returnPath?: string) => {
       console.log("[mock] signIn called — no-op in design mode");
     },
     signOut: () => {

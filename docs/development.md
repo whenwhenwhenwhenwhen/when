@@ -63,20 +63,25 @@ The app is a React/Vite frontend backed by Convex.
 
 Authentication is provided by the `@clammet/convex-googly-auth` Convex component:
 
-1. The component's React client starts Google sign-in.
-2. Component-backed Convex HTTP routes exchange the authorization code and
-   keep refresh tokens server-side.
-3. Convex verifies Google JWTs through `convex/auth.config.ts`.
-4. App profiles store only the component's opaque `identityId`; credentials,
-   anonymous claims, and auth sessions never live in app tables.
+1. The React client starts sign-in with Google or a configured Discord or Twitch
+   application.
+2. Convex HTTP routes exchange the provider code and create a shared When session
+   with a short-lived Convex JWT.
+3. The app's Convex auth config validates deployment-issued JWTs and legacy
+   Google JWTs.
+4. App profiles store the component's opaque `identityId`. The component keeps
+   provider credentials, anonymous claim hashes, and login sessions.
 
-Normal login and Calendar sync are separate OAuth flows but share the same
-configured Google OAuth client today:
+Google login uses `openid profile email`. A separate Calendar consent flow
+uses `calendar.readonly` and stores its Google refresh token with the profile's
+calendar source. The profile's sign-in provider can differ from the Google
+account selected for Calendar.
 
-- Login uses `openid profile email` and stores a short-lived Google ID token
-  client-side.
-- Calendar sync asks for `calendar.readonly`, stores the calendar refresh token
-  server-side, and imports busy time from selected calendars.
+When pins a packed prerelease of the companion `convex-googly-auth` checkout
+under `vendor/` so the two changes can be built together in an independent
+checkout before npm publishes the component. Once the compatible release is
+published, update the package pin and lockfile and remove the tarball and the
+Dockerfile's vendor copy step.
 
 Anonymous users hold a 256-bit cookie claim. Only its hash is stored by the
 component. Signing in retires the claim and upgrades or merges the profile.

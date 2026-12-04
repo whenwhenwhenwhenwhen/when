@@ -12,11 +12,10 @@ import { getMissingDiscordPermissions } from "./discordPermissions";
 import { googlyAuth } from "./lib/auth";
 
 const http = httpRouter();
-googlyAuth.registerRoutes(http);
-
-// ---------------------------------------------------------------------------
-// Google Calendar OAuth callback (incremental scope for calendar.readonly)
-// ---------------------------------------------------------------------------
+googlyAuth.registerRoutes(http, {
+  mintAccessToken: (ctx, profile) =>
+    ctx.runMutation(internal.auth.mintAccessToken, { profile }),
+});
 
 http.route({
   path: "/auth/google/calendar-callback",
@@ -24,122 +23,60 @@ http.route({
   handler: httpAction(async (ctx, req) => {
     const url = new URL(req.url);
     const code = url.searchParams.get("code");
-    const state = url.searchParams.get("state") || "/";
-    const error = url.searchParams.get("error");
-    const siteUrl = process.env.SITE_URL!;
-
-    if (error || !code) {
+    const state = url.searchParams.get("state") ?? "";
+    const destination = new URL("/auth/calendar-callback", process.env.SITE_URL!);
+    const redirect = (result: { success: string } | { error: string }) => {
+      destination.hash = new URLSearchParams({ state, ...result }).toString();
       return new Response(null, {
         status: 302,
-        headers: {
-          Location: `${siteUrl}/auth/calendar-callback#error=${encodeURIComponent(error || "no_code")}&state=${encodeURIComponent(state)}`,
-        },
+        headers: { Location: destination.toString(), "Cache-Control": "no-store" },
       });
-    }
-
-    const tokenResponse = await fetch("https://oauth2.googleapis.com/token", {
-      method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: new URLSearchParams({
-        code,
-        client_id: process.env.AUTH_GOOGLE_ID!,
-        client_secret: process.env.AUTH_GOOGLE_SECRET!,
-        redirect_uri: `${process.env.CONVEX_SITE_URL}/auth/google/calendar-callback`,
-        grant_type: "authorization_code",
-      }),
-    });
-
-    if (!tokenResponse.ok) {
-      console.error("Calendar token exchange failed:", await tokenResponse.text());
-      return new Response(null, {
-        status: 302,
-        headers: {
-          Location: `${siteUrl}/auth/calendar-callback#error=token_exchange_failed&state=${encodeURIComponent(state)}`,
-        },
-      });
-    }
-
-    const tokens = (await tokenResponse.json()) as {
-      access_token?: string;
-      refresh_token?: string;
     };
 
-    if (!tokens.refresh_token || !tokens.access_token) {
-      return new Response(null, {
-        status: 302,
-        headers: {
-          Location: `${siteUrl}/auth/calendar-callback#error=no_refresh_token&state=${encodeURIComponent(state)}`,
-        },
-      });
+    if (!/^[a-f0-9-]{36}$/.test(state)) return redirect({ error: "invalid_state" });
+    const pending = await ctx.runMutation(internal.calendarSources.consumeGoogleOAuthState, { state });
+    if (pending === null) return redirect({ error: "invalid_state" });
+    if (url.searchParams.has("error") || code === null) {
+      return redirect({ error: "authorization_declined" });
     }
 
-    let availableCalendars: { id: string; summary: string }[];
-    let identityId: string | null;
     try {
-      const headers = { Authorization: `Bearer ${tokens.access_token}` };
-      const [calListRes, userInfoRes] = await Promise.all([
-        fetch("https://www.googleapis.com/calendar/v3/users/me/calendarList", {
-          headers,
+      const tokenResponse = await fetch("https://oauth2.googleapis.com/token", {
+        method: "POST",
+        redirect: "error",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({
+          code,
+          code_verifier: pending.verifier,
+          client_id: process.env.AUTH_GOOGLE_ID!,
+          client_secret: process.env.AUTH_GOOGLE_SECRET!,
+          redirect_uri: new URL("/auth/google/calendar-callback", process.env.CONVEX_SITE_URL!).toString(),
+          grant_type: "authorization_code",
         }),
-        fetch("https://openidconnect.googleapis.com/v1/userinfo", { headers }),
-      ]);
-      if (!calListRes.ok) {
-        console.error(
-          "Google calendar list fetch failed:",
-          calListRes.status,
-          await calListRes.text(),
-        );
-        throw new Error(`Google calendar list returned ${calListRes.status}`);
-      }
-      if (!userInfoRes.ok) {
-        throw new Error(`Google userinfo returned ${userInfoRes.status}`);
+      });
+      if (!tokenResponse.ok) return redirect({ error: "token_exchange_failed" });
+      const tokens: unknown = await tokenResponse.json();
+      if (typeof tokens !== "object" || tokens === null ||
+        !("refresh_token" in tokens) || typeof tokens.refresh_token !== "string" ||
+        !("access_token" in tokens) || typeof tokens.access_token !== "string") {
+        return redirect({ error: "no_refresh_token" });
       }
 
-      const calListData = (await calListRes.json()) as {
-        items?: Array<{ id: string; summary: string }>;
-      };
-      const userInfo = (await userInfoRes.json()) as { sub?: unknown };
-      if (typeof userInfo.sub !== "string" || userInfo.sub === "") {
-        throw new Error("Google userinfo did not include a subject");
-      }
-      availableCalendars = (calListData.items ?? []).map((c) => ({
-        id: c.id,
-        summary: c.summary,
-      }));
-      identityId = await ctx.runQuery(googlyAuth.component.lib.resolve, {
-        googleSubject: `https://accounts.google.com|${userInfo.sub}`,
+      const calListRes = await fetch("https://www.googleapis.com/calendar/v3/users/me/calendarList", {
+        headers: { Authorization: `Bearer ${tokens.access_token}` },
       });
+      if (!calListRes.ok) return redirect({ error: "calendar_list_failed" });
+      const result = (await calListRes.json()) as { items?: Array<{ id: string; summary: string }> };
+      await ctx.runMutation(internal.calendarSources.storeGoogleCalendarToken, {
+        profileId: pending.profileId,
+        calendarRefreshToken: tokens.refresh_token,
+        availableCalendars: (result.items ?? []).map(({ id, summary }) => ({ id, summary })),
+      });
+      return redirect({ success: "true" });
     } catch (error) {
-      console.error("Unable to load Google calendar list:", error);
-      return new Response(null, {
-        status: 302,
-        headers: {
-          Location: `${siteUrl}/auth/calendar-callback#error=calendar_list_failed&state=${encodeURIComponent(state)}`,
-        },
-      });
+      console.error("Unable to connect Google Calendar:", error);
+      return redirect({ error: "calendar_list_failed" });
     }
-
-    if (identityId === null) {
-      return new Response(null, {
-        status: 302,
-        headers: {
-          Location: `${siteUrl}/auth/calendar-callback#error=profile_not_found&state=${encodeURIComponent(state)}`,
-        },
-      });
-    }
-
-    await ctx.runMutation(internal.calendarSources.storeGoogleCalendarToken, {
-      identityId,
-      calendarRefreshToken: tokens.refresh_token,
-      availableCalendars,
-    });
-
-    return new Response(null, {
-      status: 302,
-      headers: {
-        Location: `${siteUrl}/auth/calendar-callback#success=true&state=${encodeURIComponent(state)}`,
-      },
-    });
   }),
 });
 

@@ -19,7 +19,7 @@ export function AuthCallbackPage() {
 
     const result = handleAuthCallback();
     if (result.error !== null) {
-      console.warn("Google sign-in failed:", result.error);
+      console.warn("Sign-in failed:", result.error);
     }
     window.location.replace(result.redirect);
   }, []);

@@ -25,6 +25,13 @@ crons.interval(
 );
 
 crons.interval(
+  "calendar-oauth-cleanup",
+  { hours: 1 },
+  internal.calendarSources.cleanupGoogleOAuthStates,
+  {},
+);
+
+crons.interval(
   "discord-install-session-cleanup",
   { hours: 1 },
   internal.discord.cleanupExpiredInstallSessions,

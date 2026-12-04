@@ -12,16 +12,17 @@ function getAuthClient(): AuthClient {
   client = createGooglyAuthClient({
     convexSiteUrl: config.CONVEX_SITE_URL,
     googleClientId: config.GOOGLE_CLIENT_ID,
+    sessionIssuer: config.CONVEX_URL.replace(/\/+$/, ""),
     storagePrefix: "when",
   });
   return client;
 }
 
-export function GoogleAuthProvider({ children }: { children: ReactNode }) {
+export function WhenAuthProvider({ children }: { children: ReactNode }) {
   return createElement(getAuthClient().GoogleAuthProvider, null, children);
 }
 
-export function useGoogleAuth() {
+export function useWhenAuth() {
   return getAuthClient().useGoogleAuth();
 }
 

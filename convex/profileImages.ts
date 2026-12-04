@@ -38,7 +38,7 @@ export const updateProfileImage = internalMutation({
 });
 
 /**
- * Internal action to download a Google profile image and store it in Convex
+ * Internal action to download a provider profile image and store it in Convex
  * file storage. This runs server-side (from Convex's infrastructure), so it
  * avoids the browser-side rate-limiting (429) that Google applies to
  * hotlinked lh3.googleusercontent.com URLs.

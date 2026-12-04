@@ -8,6 +8,7 @@ WORKDIR /app
 
 # Copy package files and pnpm dependency-build policy
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY vendor/*.tgz ./vendor/
 
 # Install dependencies
 RUN pnpm install --frozen-lockfile

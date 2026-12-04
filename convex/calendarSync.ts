@@ -1142,13 +1142,7 @@ export const cleanupSelectionsForProfile = internalMutation({
 export const triggerSyncForProfile = action({
   args: { profileId: v.id("userProfiles") },
   handler: async (ctx, args) => {
-    const identity = await ctx.auth.getUserIdentity();
-    if (identity === null) {
-      throw new Error("Not authenticated");
-    }
-    const identityId = await ctx.runQuery(googlyAuth.component.lib.resolve, {
-      googleSubject: identity.tokenIdentifier,
-    });
+    const identityId = await googlyAuth.resolveIdentity(ctx);
     if (identityId === null) throw new Error("Not authenticated");
 
     const profile: Doc<"userProfiles"> | null = await ctx.runQuery(
