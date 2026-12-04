@@ -13,6 +13,9 @@ logic and project-specific Renovate exceptions stay here.
 Renovate runs hourly with protected GitHub-native automerge. Required checks
 include `Dependency update safety`, which verifies artifact generation and
 Renovate age/internal checks on the exact PR revision.
+The merge queue requires those checks before admission. On each merge-group
+commit, CI tests the combined changes and the queue workflow reports the
+dependency check for that commit.
 
 Actions use a full release commit SHA and presets use its version tag. Renovate
 proposes updates; edit shared behavior in repo-automation instead of copying
