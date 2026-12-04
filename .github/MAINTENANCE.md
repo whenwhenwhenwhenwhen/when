@@ -13,6 +13,10 @@ logic and project-specific Renovate exceptions stay here.
 Renovate runs hourly with protected GitHub-native automerge. Required checks
 include `Dependency update safety`, which verifies artifact generation and
 Renovate age/internal checks on the exact PR revision.
+The `PR CI` workflow runs the required build and test jobs for pull requests.
+Its completion triggers `Dependency update safety`. The `CI` workflow runs
+the same build and test jobs for merge groups and pushes to `main`.
+
 The merge queue requires those checks before admission. On each merge-group
 commit, CI tests the combined changes and the queue workflow reports the
 dependency check for that commit.
