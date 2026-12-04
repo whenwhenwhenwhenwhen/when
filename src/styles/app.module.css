@@ -1586,10 +1586,11 @@ input:disabled {
   color: var(--color-indigo);
 }
 
-.googleIcon {
+.signInIcon {
   width: 1.25rem;
   height: 1.25rem;
   flex: 0 0 auto;
+  object-fit: contain;
 }
 
 .linkedMarker {

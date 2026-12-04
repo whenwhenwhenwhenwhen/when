@@ -6,7 +6,7 @@ export function GoogleIcon() {
     <img
       src={googleG}
       alt=""
-      className={styles.googleIcon}
+      className={styles.signInIcon}
       aria-hidden="true"
     />
   );

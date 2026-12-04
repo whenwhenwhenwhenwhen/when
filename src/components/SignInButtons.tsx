@@ -1,4 +1,6 @@
 import { useLocation } from "react-router";
+import discordClyde from "../assets/discord-clyde-white.svg?no-inline";
+import twitchGlitch from "../assets/twitch-glitch-white.svg?no-inline";
 import { getConfig } from "../config";
 import { useWhenAuth } from "../lib/authClient";
 import { GoogleIcon } from "./GoogleIcon";
@@ -26,6 +28,7 @@ export function SignInButtons() {
           className={styles.buttonPrimarySmall}
           onClick={() => signInWith("discord", returnTo)}
         >
+          <img src={discordClyde} alt="" className={styles.signInIcon} />
           Sign in with Discord
         </button>
       )}
@@ -35,6 +38,7 @@ export function SignInButtons() {
           className={styles.buttonPrimarySmall}
           onClick={() => signInWith("twitch", returnTo)}
         >
+          <img src={twitchGlitch} alt="" className={styles.signInIcon} />
           Sign in with Twitch
         </button>
       )}
