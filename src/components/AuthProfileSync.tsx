@@ -5,7 +5,7 @@ import { useAnonymousUser } from "../hooks/useAnonymousUser";
 import { useTimezone } from "../hooks/useTimezone";
 
 /**
- * Root-level component that creates / merges user profiles after Google
+ * Root-level component that creates / merges user profiles after
  * sign-in completes.
  *
  * When `isAuthenticated` flips to true the component asks the auth component

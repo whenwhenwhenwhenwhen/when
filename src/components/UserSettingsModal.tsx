@@ -226,7 +226,7 @@ export function UserSettingsModal({ profile, anonymousClaim, onClose }: Props) {
                 </p>
                 {profile.authType === "sso" ? (
                   <div className={styles.stackTight}>
-                    <p className={styles.accentText}>SSO (Google Account)</p>
+                    <p className={styles.accentText}>Signed in</p>
                     {profile.ssoName && (
                       <p className={styles.accentText}>{profile.ssoName}</p>
                     )}
@@ -238,8 +238,8 @@ export function UserSettingsModal({ profile, anonymousClaim, onClose }: Props) {
                   <div className={styles.stackTight}>
                     <p className={styles.accentText}>Anonymous</p>
                     <p className={styles.accentText}>
-                      Your identity is stored in this browser only. Link a
-                      Google account to access your data from any device.
+                      Your identity is stored in this browser. Sign in to access
+                      your data from any device.
                     </p>
                   </div>
                 )}
@@ -359,10 +359,7 @@ export function UserSettingsModal({ profile, anonymousClaim, onClose }: Props) {
           </div>
 
           {profile.authType === "sso" && profile._id && (
-            <CalendarSyncSettings
-              profileId={profile._id}
-              userEmail={profile.ssoEmail}
-            />
+            <CalendarSyncSettings profileId={profile._id} />
           )}
 
           <div className={styles.modalFooter}>

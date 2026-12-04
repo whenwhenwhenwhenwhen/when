@@ -40,7 +40,7 @@ vi.mock("../hooks/useAnonymousUser", () => ({
 }));
 
 vi.mock("../lib/authClient", () => ({
-  useGoogleAuth: () => ({ isAuthenticated: false, isLoading: false }),
+  useWhenAuth: () => ({ isAuthenticated: false, isLoading: false }),
 }));
 
 vi.mock("./Header", () => ({ Header: () => null }));

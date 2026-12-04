@@ -3,7 +3,11 @@ import type { Doc } from "../_generated/dataModel";
 import { components } from "../_generated/api";
 import type { MutationCtx, QueryCtx } from "../_generated/server";
 
-export const googlyAuth = new GooglyAuth(components.googlyAuth);
+const matching = process.env.AUTH_VERIFIED_EMAIL_MATCHING;
+export const googlyAuth = new GooglyAuth(components.googlyAuth, {
+  sessionIssuer: process.env.CONVEX_CLOUD_URL,
+  verifiedEmailMatching: matching === "seed" || matching === "enabled" ? matching : "off",
+});
 
 type ProfileCtx = QueryCtx | MutationCtx;
 
@@ -29,7 +33,7 @@ export async function requireCurrentProfile(
   return profile;
 }
 
-export async function requireGoogleProfile(
+export async function requireSignedInProfile(
   ctx: ProfileCtx,
 ): Promise<Doc<"userProfiles">> {
   if ((await ctx.auth.getUserIdentity()) === null) {

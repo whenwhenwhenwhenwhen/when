@@ -62,6 +62,18 @@
   padding-block: var(--space-2);
 }
 
+.headerActions,
+.signInButtons {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.displayNamePrompt .signInButtons {
+  margin-top: var(--space-3);
+}
+
 .brandLink,
 .inlineCluster,
 .inlineClusterTight,
@@ -1287,17 +1299,6 @@ input:disabled {
 .displayNameInput:focus {
   outline: none;
   box-shadow: 0 0 0 2px rgba(217, 119, 6, 0.3);
-}
-
-.displayLogin {
-  color: #FFFFFFCC;
-  font-weight: 700;
-  white-space: wrap;
-}
-
-.displayLogin:hover {
-  color: #fff;
-  background: var(--color-accent);
 }
 
 .creatorActions {

@@ -2,6 +2,8 @@ interface AppConfig {
   CONVEX_URL: string;
   CONVEX_SITE_URL: string;
   GOOGLE_CLIENT_ID: string;
+  AUTH_DISCORD_ENABLED?: boolean;
+  AUTH_TWITCH_ENABLED?: boolean;
   // Optional — only required when using Discord integration
   DISCORD_CLIENT_ID?: string;
 }
@@ -28,6 +30,8 @@ export async function loadConfig(): Promise<AppConfig> {
     CONVEX_URL: import.meta.env.VITE_CONVEX_URL as string,
     CONVEX_SITE_URL: import.meta.env.VITE_CONVEX_SITE_URL as string,
     GOOGLE_CLIENT_ID: import.meta.env.VITE_GOOGLE_CLIENT_ID as string,
+    AUTH_DISCORD_ENABLED: import.meta.env.VITE_AUTH_DISCORD_ENABLED === "true",
+    AUTH_TWITCH_ENABLED: import.meta.env.VITE_AUTH_TWITCH_ENABLED === "true",
     DISCORD_CLIENT_ID:
       (import.meta.env.VITE_DISCORD_CLIENT_ID as string | undefined) ??
       undefined,

@@ -3,7 +3,7 @@ import { useMutation, useQuery } from "convex/react";
 import { useNavigate } from "react-router";
 import { api } from "../../convex/_generated/api";
 import { useAnonymousUser } from "../hooks/useAnonymousUser";
-import { useGoogleAuth } from "../lib/authClient";
+import { useWhenAuth } from "../lib/authClient";
 import { cx } from "../lib/classes";
 import styles from "../styles/app.module.css";
 import { Header } from "./Header";
@@ -11,7 +11,7 @@ import { Header } from "./Header";
 export function DiscordAccountLinkPage() {
   const navigate = useNavigate();
   const { anonymousClaim } = useAnonymousUser();
-  const { isAuthenticated, isLoading: authLoading } = useGoogleAuth();
+  const { isAuthenticated, isLoading: authLoading } = useWhenAuth();
   const [currentTime] = useState(() => Date.now());
   const [linking, setLinking] = useState(false);
   const [linked, setLinked] = useState(false);
@@ -92,7 +92,7 @@ export function DiscordAccountLinkPage() {
         <h1 className={styles.sectionTitle}>Open your When? profile</h1>
         <p className={styles.subtleText}>
           Open this private link in the same browser where you use When?, or
-          sign in to the Google account connected to your When? profile, then
+          sign in to your When? profile, then
           reopen the link from Discord.
         </p>
       </>

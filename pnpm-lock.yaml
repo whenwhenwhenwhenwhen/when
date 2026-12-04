@@ -186,8 +186,8 @@ importers:
   .:
     dependencies:
       '@clammet/convex-googly-auth':
-        specifier: 1.0.3
-        version: 1.0.3(convex@1.51.0(react@19.3.1))(react@19.3.1)
+        specifier: file:vendor/clammet-convex-googly-auth-1.1.0-when.0.tgz
+        version: file:vendor/clammet-convex-googly-auth-1.1.0-when.0.tgz(convex@1.51.0(react@19.3.1))(react@19.3.1)
       convex:
         specifier: 1.51.0
         version: 1.51.0(react@19.3.1)
@@ -258,8 +258,9 @@ packages:
     resolution: {integrity: sha512-304gsbbGVmQc+cNGHzwHBlqepYdWLKj3VXCQBGt/EGcV7PUPfKI7kAUNW1FZEOCwlQiLvQjg1JEaAlRQ616h+Q==}
     engines: {node: '>=6.9.0'}
 
-  '@clammet/convex-googly-auth@1.0.3':
-    resolution: {integrity: sha512-iJuzJ3BtpnREu5Xjhc/S7a2g5XBWCx7G4LDo2c9w3/eHoPgddXjUHK3C/ah5CBvmTEHA7YMgGXfSf6191YLkpw==}
+  '@clammet/convex-googly-auth@file:vendor/clammet-convex-googly-auth-1.1.0-when.0.tgz':
+    resolution: {integrity: sha512-OUxNGXrP/8f+uHkVfs8h65b6zJ/WaG7Q2Xa1cgthel+o4irgyBzEf33mfhN0WgMYnCluVKdx65BnkNnHcHOx6g==, tarball: file:vendor/clammet-convex-googly-auth-1.1.0-when.0.tgz}
+    version: 1.1.0-when.0
     peerDependencies:
       convex: ^1.43.0
       react: ^18.3.1 || ^19.0.0
@@ -1313,7 +1314,7 @@ snapshots:
 
   '@babel/runtime@7.29.15': {}
 
-  '@clammet/convex-googly-auth@1.0.3(convex@1.51.0(react@19.3.1))(react@19.3.1)':
+  '@clammet/convex-googly-auth@file:vendor/clammet-convex-googly-auth-1.1.0-when.0.tgz(convex@1.51.0(react@19.3.1))(react@19.3.1)':
     dependencies:
       convex: 1.51.0(react@19.3.1)
       react: 19.3.1

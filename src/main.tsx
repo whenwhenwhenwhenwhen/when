@@ -2,7 +2,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { ConvexProviderWithAuth, ConvexReactClient } from "convex/react";
 import { BrowserRouter, Routes, Route } from "react-router";
-import { GoogleAuthProvider, useConvexGooglyAuth } from "./lib/authClient";
+import { WhenAuthProvider, useConvexGooglyAuth } from "./lib/authClient";
 import { loadConfig } from "./config";
 import App from "./App";
 import { ScheduleView } from "./components/ScheduleView";
@@ -25,7 +25,7 @@ loadConfig()
     root.render(
       <StrictMode>
         <ErrorBoundary>
-          <GoogleAuthProvider>
+          <WhenAuthProvider>
             <AnonymousUserProvider>
               <ConvexProviderWithAuth client={convex} useAuth={useConvexGooglyAuth}>
                 <ToastProvider>
@@ -54,7 +54,7 @@ loadConfig()
                 </ToastProvider>
               </ConvexProviderWithAuth>
             </AnonymousUserProvider>
-          </GoogleAuthProvider>
+          </WhenAuthProvider>
         </ErrorBoundary>
       </StrictMode>,
     );

@@ -11,13 +11,13 @@ import {
 import { internal } from "./_generated/api";
 import { Doc, Id } from "./_generated/dataModel";
 import { normalizeIcsUrl } from "./calendarSync";
-import { googlyAuth, requireGoogleProfile } from "./lib/auth";
+import { googlyAuth, requireSignedInProfile } from "./lib/auth";
 
 async function getAuthenticatedProfile(
   ctx: QueryCtx | MutationCtx,
   profileId: Id<"userProfiles">,
 ) {
-  const profile = await requireGoogleProfile(ctx);
+  const profile = await requireSignedInProfile(ctx);
   if (profile._id !== profileId) {
     throw new Error("Not authorized");
   }
@@ -78,20 +78,83 @@ export const getOwnedGoogleSource = internalQuery({
   },
 });
 
+export const startGoogleAuthorization = mutation({
+  args: {},
+  returns: v.object({ url: v.string(), state: v.string() }),
+  handler: async (ctx) => {
+    const profile = await requireSignedInProfile(ctx);
+    const clientId = process.env.AUTH_GOOGLE_ID;
+    const site = process.env.CONVEX_SITE_URL;
+    if (!clientId || !site) throw new Error("Google Calendar is not configured");
+
+    const state = crypto.randomUUID();
+    const verifier = crypto.randomUUID() + crypto.randomUUID();
+    const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier)));
+    const challenge = btoa(String.fromCharCode(...digest))
+      .replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "");
+    await ctx.db.insert("calendarOAuthStates", {
+      profileId: profile._id,
+      state,
+      verifier,
+      expiresAt: Date.now() + 10 * 60 * 1000,
+    });
+
+    const url = new URL("https://accounts.google.com/o/oauth2/v2/auth");
+    url.search = new URLSearchParams({
+      client_id: clientId,
+      redirect_uri: new URL("/auth/google/calendar-callback", site).toString(),
+      response_type: "code",
+      scope: "https://www.googleapis.com/auth/calendar.readonly",
+      access_type: "offline",
+      prompt: "consent",
+      state,
+      code_challenge: challenge,
+      code_challenge_method: "S256",
+    }).toString();
+    return { url: url.toString(), state };
+  },
+});
+
+export const consumeGoogleOAuthState = internalMutation({
+  args: { state: v.string() },
+  returns: v.union(v.object({ profileId: v.id("userProfiles"), verifier: v.string() }), v.null()),
+  handler: async (ctx, { state }) => {
+    const pending = await ctx.db.query("calendarOAuthStates")
+      .withIndex("by_state", (q) => q.eq("state", state))
+      .unique();
+    if (pending === null) return null;
+    await ctx.db.delete("calendarOAuthStates", pending._id);
+    if (pending.expiresAt <= Date.now()) return null;
+    return { profileId: pending.profileId, verifier: pending.verifier };
+  },
+});
+
+export const cleanupGoogleOAuthStates = internalMutation({
+  args: {},
+  returns: v.null(),
+  handler: async (ctx) => {
+    const expired = await ctx.db.query("calendarOAuthStates")
+      .withIndex("by_expiresAt", (q) => q.lte("expiresAt", Date.now()))
+      .take(256);
+    for (const pending of expired) await ctx.db.delete("calendarOAuthStates", pending._id);
+    if (expired.length === 256) {
+      await ctx.scheduler.runAfter(0, internal.calendarSources.cleanupGoogleOAuthStates, {});
+    }
+    return null;
+  },
+});
+
 export const storeGoogleCalendarToken = internalMutation({
   args: {
-    identityId: v.string(),
+    profileId: v.id("userProfiles"),
     calendarRefreshToken: v.string(),
     availableCalendars: v.array(
       v.object({ id: v.string(), summary: v.string() })
     ),
   },
   handler: async (ctx, args) => {
-    const profile = await ctx.db
-      .query("userProfiles")
-      .withIndex("by_identityId", (q) => q.eq("identityId", args.identityId))
-      .unique();
-    if (!profile) throw new Error("No user profile found for this identity");
+    const profile = await ctx.db.get("userProfiles", args.profileId);
+    if (!profile) throw new Error("No user profile found for this authorization");
 
     const existingSources = await ctx.db
       .query("calendarSources")
@@ -211,13 +274,7 @@ export const removeSource = mutation({
 export const fetchGoogleCalendars = action({
   args: { profileId: v.id("userProfiles") },
   handler: async (ctx, args) => {
-    const identity = await ctx.auth.getUserIdentity();
-    if (identity === null) {
-      throw new Error("Not authenticated");
-    }
-    const identityId = await ctx.runQuery(googlyAuth.component.lib.resolve, {
-      googleSubject: identity.tokenIdentifier,
-    });
+    const identityId = await googlyAuth.resolveIdentity(ctx);
     if (identityId === null) throw new Error("Not authenticated");
 
     const googleSource: Doc<"calendarSources"> | null = await ctx.runQuery(

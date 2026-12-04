@@ -2,11 +2,11 @@ import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery } from "convex/react";
 import { useLocation, useNavigate } from "react-router";
 import { api } from "../../convex/_generated/api";
-import { useGoogleAuth } from "../lib/authClient";
+import { useWhenAuth } from "../lib/authClient";
 import { useAnonymousUser } from "../hooks/useAnonymousUser";
 import { UserSettingsModal } from "./UserSettingsModal";
 import { AnimatedTitle } from "./AnimatedTitle";
-import { GoogleIcon } from "./GoogleIcon";
+import { SignInButtons } from "./SignInButtons";
 import favicon from "../assets/favicon.svg";
 import styles from "../styles/app.module.css";
 
@@ -14,7 +14,7 @@ const CALENDAR_REOPEN_SETTINGS_KEY =
   "whengames_reopen_settings_after_calendar_oauth";
 
 export function Header() {
-  const { isAuthenticated, isLoading, signIn, signOut } = useGoogleAuth();
+  const { isAuthenticated, isLoading, signOut } = useWhenAuth();
   const {
     anonymousClaim,
     hasInteracted,
@@ -39,7 +39,7 @@ export function Header() {
     }
   }, [settingsRequested]);
 
-  // Google auth takes precedence server-side; anonymous callers resolve from
+  // Signed-in auth takes precedence server-side; anonymous callers resolve from
   // the component-owned claim.
   const profile = useQuery(api.users.currentUserProfile, {
     anonymousClaim: anonymousClaim || undefined,
@@ -56,12 +56,6 @@ export function Header() {
       refreshProfileImage().catch(() => {});
     }
   }, [isAuthenticated, isLoading, refreshProfileImage]);
-
-  const handleLogin = () => {
-    // Redirect back to the current page after OAuth sign-in
-    const currentPath = location.pathname + location.search + location.hash;
-    signIn(currentPath);
-  };
 
   const handleLogout = () => {
     signOut();
@@ -95,7 +89,7 @@ export function Header() {
             <AnimatedTitle />
           </a>
 
-          <div className={styles.inlineCluster}>
+          <div className={styles.headerActions}>
             {isLoading ? (
               <span className={styles.faintText}>Loading...</span>
             ) : isAuthenticated || profile?.isAuthenticated ? (
@@ -138,13 +132,7 @@ export function Header() {
                     {profile.displayName}
                   </span>
                 )}
-                <button
-                  onClick={handleLogin}
-                  className={styles.buttonPrimarySmall}
-                >
-                  <GoogleIcon />
-                  {hasInteracted ? "Link Login" : "Login"}
-                </button>
+                <SignInButtons />
                 {profile && (
                   <button
                     onClick={() => setShowSettings(true)}

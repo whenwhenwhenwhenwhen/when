@@ -7,7 +7,7 @@ Use it to:
 
 - Create one-off date polls or recurring weekly availability.
 - Invite people with a link; participants can join anonymously.
-- Sign in with Google to save profiles and availability templates.
+- Sign in with Google, Discord, or Twitch to save profiles and availability templates.
 - Optionally connect Google Calendar or an ICS feed to mark busy time.
 - Lock final times and share schedule updates to Discord.
 

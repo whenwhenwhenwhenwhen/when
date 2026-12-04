@@ -1,28 +1,32 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
+import { safeRelativeUrl } from "@clammet/convex-googly-auth/react";
 import styles from "../styles/app.module.css";
 
-const CALENDAR_NONCE_KEY = "whengames_calendar_oauth_nonce";
+export const CALENDAR_OAUTH_KEY = "whengames_calendar_oauth";
 const CALENDAR_CONNECTED_KEY = "whengames_calendar_just_connected";
 const CALENDAR_REOPEN_SETTINGS_KEY =
   "whengames_reopen_settings_after_calendar_oauth";
 
 export function CalendarCallbackPage() {
+  const handled = useRef(false);
   useEffect(() => {
+    if (handled.current) return;
+    handled.current = true;
     const hash = window.location.hash.substring(1);
     const params = new URLSearchParams(hash);
     const success = params.get("success");
     const error = params.get("error");
-    const fullState = params.get("state") || "/";
+    const state = params.get("state");
+    const stored = sessionStorage.getItem(CALENDAR_OAUTH_KEY);
+    sessionStorage.removeItem(CALENDAR_OAUTH_KEY);
 
-    const pipeIndex = fullState.indexOf("|");
-    const nonce = pipeIndex >= 0 ? fullState.substring(0, pipeIndex) : "";
-    const redirect = pipeIndex >= 0 ? fullState.substring(pipeIndex + 1) : fullState;
-
-    const storedNonce = sessionStorage.getItem(CALENDAR_NONCE_KEY);
-    sessionStorage.removeItem(CALENDAR_NONCE_KEY);
-
-    if (!storedNonce || nonce !== storedNonce) {
-      console.warn("Calendar OAuth nonce mismatch");
+    let pending: { state: string; redirect: string } | null = null;
+    try {
+      pending = stored === null ? null : JSON.parse(stored);
+    } catch {
+      // A callback without a matching browser request goes to the home page.
+    }
+    if (pending === null || pending.state !== state) {
       window.location.replace("/");
       return;
     }
@@ -34,7 +38,7 @@ export function CalendarCallbackPage() {
     }
     sessionStorage.setItem(CALENDAR_REOPEN_SETTINGS_KEY, "true");
 
-    window.location.replace(redirect || "/");
+    window.location.replace(safeRelativeUrl(pending.redirect));
   }, []);
 
   return (

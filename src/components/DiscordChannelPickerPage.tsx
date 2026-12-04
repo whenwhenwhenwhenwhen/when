@@ -3,7 +3,7 @@ import { useNavigate } from "react-router";
 import { useAction, useQuery } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import { Header } from "./Header";
-import { useGoogleAuth } from "../lib/authClient";
+import { useWhenAuth } from "../lib/authClient";
 import { useAnonymousUser } from "../hooks/useAnonymousUser";
 import {
   getDiscordInstallErrorMessage,
@@ -23,7 +23,7 @@ const DISCORD_INSTALL_NONCE_KEY = "whengames_discord_install_session";
  */
 export function DiscordChannelPickerPage() {
   const navigate = useNavigate();
-  const { isAuthenticated, isLoading: authLoading } = useGoogleAuth();
+  const { isAuthenticated, isLoading: authLoading } = useWhenAuth();
   const { anonymousClaim } = useAnonymousUser();
   const params = new URLSearchParams(window.location.search);
   const sessionToken = params.get("session");

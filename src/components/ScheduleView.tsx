@@ -4,7 +4,7 @@ import { useParams } from "react-router";
 import { useQuery, useMutation } from "convex/react";
 import { ConvexError } from "convex/values";
 import { ArrowLeft, ArrowRight } from "lucide-react";
-import { useGoogleAuth } from "../lib/authClient";
+import { useWhenAuth } from "../lib/authClient";
 import { api } from "../../convex/_generated/api";
 import { Id } from "../../convex/_generated/dataModel";
 import { Header } from "./Header";
@@ -61,7 +61,7 @@ export function ScheduleView() {
 }
 
 function SchedulePage({ id }: { id: string | undefined }) {
-  const { isAuthenticated } = useGoogleAuth();
+  const { isAuthenticated } = useWhenAuth();
   const { showToast } = useToast();
   const { anonymousClaim, displayName, setDisplayName, hasInteracted } =
     useAnonymousUser();

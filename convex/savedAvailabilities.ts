@@ -10,7 +10,7 @@ import {
 import { internal } from "./_generated/api";
 import { Doc, Id } from "./_generated/dataModel";
 import { cellKey, convertCellToTimezone } from "./timezone";
-import { requireGoogleProfile } from "./lib/auth";
+import { requireSignedInProfile } from "./lib/auth";
 
 const SELECTION_DELETE_BATCH_SIZE = 500;
 const EFFECTIVE_SELECTION_LIMIT = 2000;
@@ -26,7 +26,7 @@ type SavedAvailabilitySlot = {
 async function requireAuthenticatedProfile(
   ctx: QueryCtx | MutationCtx,
 ): Promise<Doc<"userProfiles">> {
-  return await requireGoogleProfile(ctx);
+  return await requireSignedInProfile(ctx);
 }
 
 async function requireOwnedSavedAvailability(
