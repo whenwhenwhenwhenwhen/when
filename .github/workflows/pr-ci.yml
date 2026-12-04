@@ -1,0 +1,34 @@
+name: PR CI
+
+on:
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Typecheck, test, build
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/ci-verify
+
+  docker:
+    name: Docker image builds
+    runs-on: ubuntu-latest
+
+    # The release build runs on Alpine, which the job above cannot speak for:
+    # toolchains that ship prebuilt native binaries (TypeScript 7 among them)
+    # can resolve to a glibc-only artifact and fail only here. This is also the
+    # only check that exercises a Dockerfile base-image bump.
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/ci-docker

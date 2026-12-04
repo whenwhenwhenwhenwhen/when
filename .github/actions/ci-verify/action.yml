@@ -1,0 +1,33 @@
+name: Typecheck, test, and build
+description: Verify the When frontend and its lockfile.
+runs:
+  using: composite
+  steps:
+    # No version input: the pnpm version comes from the `packageManager`
+    # field in package.json, so there is exactly one place to bump it.
+    - name: Set up pnpm
+      uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+    - name: Set up Node.js
+      uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+      with:
+        node-version-file: .nvmrc
+        cache: pnpm
+
+    # Fails outright if a lockfile does not match its package.json, which is
+    # the signal we want from a dependency PR rather than a silent re-resolve.
+    - name: Install dependencies
+      shell: bash
+      run: pnpm install --frozen-lockfile
+
+    - name: Typecheck
+      shell: bash
+      run: pnpm run typecheck
+
+    - name: Test
+      shell: bash
+      run: pnpm test
+
+    - name: Build
+      shell: bash
+      run: pnpm exec vite build
