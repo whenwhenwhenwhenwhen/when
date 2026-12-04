@@ -57,6 +57,16 @@ describe("googly auth profile integration", () => {
     expect(stored).not.toHaveProperty("anonymousClaim");
   });
 
+  it("shows day copy and paste by default and saves the profile's choice", async () => {
+    const t = setup();
+    await ensureAnonymous(t, CLAIM_A, "Alice");
+    const viewer = { anonymousClaim: CLAIM_A };
+
+    expect((await t.query(api.users.currentUserProfile, viewer))?.showDayCopyPaste).toBe(true);
+    await t.mutation(api.users.updateProfile, { ...viewer, showDayCopyPaste: false });
+    expect((await t.query(api.users.currentUserProfile, viewer))?.showDayCopyPaste).toBe(false);
+  });
+
   it("opens legacy Sunday profiles on Monday and honors a later Sunday choice", async () => {
     const t = setup();
     const id = await ensureAnonymous(t, CLAIM_A, "Alice");

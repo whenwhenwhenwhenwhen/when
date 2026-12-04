@@ -52,6 +52,7 @@ function updateProfile(args: Args) {
     clean.weekStartDayExplicit = true;
   }
   if (args.dstNotifications !== undefined) clean.dstNotifications = args.dstNotifications;
+  if (args.showDayCopyPaste !== undefined) clean.showDayCopyPaste = args.showDayCopyPaste;
   if (args.nominationHoverEnabled !== undefined) clean.nominationHoverEnabled = args.nominationHoverEnabled;
   if (args.nominationHoverDelayMs !== undefined) clean.nominationHoverDelayMs = args.nominationHoverDelayMs;
   if (args.nominationHoverDistancePx !== undefined) clean.nominationHoverDistancePx = args.nominationHoverDistancePx;

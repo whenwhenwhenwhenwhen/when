@@ -19,6 +19,7 @@ interface Profile {
   timezone: string;
   weekStartDay: number;
   dstNotifications: boolean;
+  showDayCopyPaste: boolean;
   nominationHoverEnabled: boolean;
   nominationHoverDistancePx?: number;
   profileImageUrl?: string;
@@ -148,6 +149,7 @@ export function UserSettingsModal({ profile, anonymousClaim, onClose }: Props) {
   const [dstNotifications, setDstNotifications] = useState(
     profile.dstNotifications
   );
+  const [showDayCopyPaste, setShowDayCopyPaste] = useState(profile.showDayCopyPaste);
   const [nominationHoverEnabled, setNominationHoverEnabled] = useState(profile.nominationHoverEnabled);
   const [nominationHoverDistance, setNominationHoverDistance] = useState(
     String(profile.nominationHoverDistancePx ?? DEFAULT_NOMINATION_HOVER_DISTANCE_PX),
@@ -167,6 +169,7 @@ export function UserSettingsModal({ profile, anonymousClaim, onClose }: Props) {
         timezone,
         weekStartDay: weekStartDay !== profile.weekStartDay ? weekStartDay : undefined,
         dstNotifications,
+        showDayCopyPaste,
         nominationHoverEnabled,
         nominationHoverDelayMs: 0,
         nominationHoverDistancePx: validHoverDistance ? hoverDistancePx : undefined,
@@ -283,6 +286,19 @@ export function UserSettingsModal({ profile, anonymousClaim, onClose }: Props) {
                 </option>
               ))}
             </select>
+          </div>
+
+          <div className={styles.checkboxRow}>
+            <input
+              type="checkbox"
+              id="show-day-copy-paste"
+              checked={showDayCopyPaste}
+              onChange={(e) => setShowDayCopyPaste(e.target.checked)}
+              className={styles.checkbox}
+            />
+            <label htmlFor="show-day-copy-paste" className={styles.checkboxOption}>
+              Show copy and paste buttons in day headers
+            </label>
           </div>
 
           <div className={styles.checkboxRow}>

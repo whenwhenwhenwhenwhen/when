@@ -2,7 +2,7 @@ import { useRef, useCallback, useState, useEffect, useMemo } from "react";
 import type { PointerEvent } from "react";
 import { createPortal } from "react-dom";
 import { DateTime } from "luxon";
-import { CalendarDays } from "lucide-react";
+import { CalendarDays, Check, ClipboardPaste, Copy } from "lucide-react";
 import { Id } from "../../convex/_generated/dataModel";
 import { DEFAULT_NOMINATION_HOVER_DISTANCE_PX } from "../../shared/nominationHover";
 import {
@@ -73,6 +73,7 @@ interface Props {
   userTimezone: string;
   selectionTimezone: string;
   weekStartDay: number;
+  showDayCopyPaste?: boolean;
   nominationHoverEnabled?: boolean;
   nominationHoverDistancePx?: number;
   selectMode: SelectMode;
@@ -190,6 +191,7 @@ export function WeeklyGrid({
   userTimezone,
   selectionTimezone,
   weekStartDay,
+  showDayCopyPaste = true,
   nominationHoverEnabled = true,
   nominationHoverDistancePx = DEFAULT_NOMINATION_HOVER_DISTANCE_PX,
   selectMode,
@@ -242,6 +244,16 @@ export function WeeklyGrid({
   const isLimitMode = isCreator && creatorMode === "limit";
   const isLockMode = canLock && creatorMode === "lock";
   const isSelectMode = selectMode === "select" && !isLimitMode && !isLockMode;
+
+  const canEditAvailability = canInteract && !!profileId && !isLimitMode && !isLockMode;
+  const [copiedDay, setCopiedDay] = useState<{
+    date: string;
+    states: CellState[];
+  } | null>(null);
+
+  useEffect(() => {
+    setCopiedDay(null);
+  }, [schedule._id, profileId, userTimezone]);
 
   const clearSelection = useCallback(() => {
     gestureRef.current = null;
@@ -694,6 +706,44 @@ export function WeeklyGrid({
     [isCellInDateRange, isLimitMode, isCreator, creatorMode, isCellDisallowed]
   );
 
+  const availabilityChange = useCallback((dayIndex: number, timeIndex: number, state: CellState) => {
+    const scheduleCell = toScheduleKeys(dayIndex, timeIndex);
+    return {
+      ...toStorageKeys(dayIndex, timeIndex),
+      state,
+      scheduleDayKey: scheduleCell.dayKey,
+      scheduleTimeSlot: scheduleCell.timeSlot,
+    };
+  }, [toScheduleKeys, toStorageKeys]);
+
+  function copyDay(dayIndex: number) {
+    const states = TIME_SLOTS.map((_, timeIndex) =>
+      isCellInDateRange(dayIndex, timeIndex) ? getCellState(dayIndex, timeIndex) : "blank"
+    );
+    if (states.every((state) => state === "blank")) {
+      setCopiedDay(null);
+      showToast(`No availability to copy from ${weekDates[dayIndex].weekdayLong}.`);
+      return;
+    }
+    setCopiedDay({ date: weekDates[dayIndex].toISODate()!, states });
+  }
+
+  function pasteDay(dayIndex: number) {
+    if (!copiedDay || !canEditAvailability) return;
+    const cells = getEditableCells({
+      start: { dayIndex, timeIndex: 0 },
+      end: { dayIndex, timeIndex: TIME_SLOTS.length - 1 },
+    });
+    const changes = cells.flatMap(({ timeIndex }) => {
+      const state = copiedDay.states[timeIndex];
+      if (state === "blank" || (state === "cant-do" && schedule.disallowCantDo) || state === getCellState(dayIndex, timeIndex)) {
+        return [];
+      }
+      return [availabilityChange(dayIndex, timeIndex, state)];
+    });
+    if (changes.length) commitChange(onBatchChange(changes), CELL_ERROR);
+  }
+
   const applyCells = useCallback(
     (cells: GridCell[], action: GridAction) => {
       if (!canInteract || cells.length === 0 || action.kind === "select") return;
@@ -714,16 +764,7 @@ export function WeeklyGrid({
       }
 
       if (action.state === "cant-do" && schedule.disallowCantDo) return;
-      const changes = cells.map(({ dayIndex, timeIndex }) => {
-        const storage = toStorageKeys(dayIndex, timeIndex);
-        const scheduleCell = toScheduleKeys(dayIndex, timeIndex);
-        return {
-          ...storage,
-          state: action.state,
-          scheduleDayKey: scheduleCell.dayKey,
-          scheduleTimeSlot: scheduleCell.timeSlot,
-        };
-      });
+      const changes = cells.map(({ dayIndex, timeIndex }) => availabilityChange(dayIndex, timeIndex, action.state));
       if (changes.length === 1) {
         const cell = changes[0];
         commitChange(
@@ -738,7 +779,7 @@ export function WeeklyGrid({
       }
     },
     [canInteract, schedule.disallowedSlots, schedule.lockedSlots, schedule.disallowCantDo,
-      toScheduleKeys, toStorageKeys, commitChange, onCreatorSlotChange, onCellChange, onBatchChange]
+      toScheduleKeys, availabilityChange, commitChange, onCreatorSlotChange, onCellChange, onBatchChange]
   );
 
   const handleMouseDown = useCallback(
@@ -994,6 +1035,9 @@ export function WeeklyGrid({
                 );
                 const isToday = i === currentDayIndex;
 
+                const copyLabel = `Copy availability from ${weekDates[i].weekdayLong}`;
+                const pasteLabel = `Paste availability into ${weekDates[i].weekdayLong}`;
+                const isCopied = copiedDay?.date === weekDates[i].toISODate();
                 return (
                   <th
                     key={i}
@@ -1003,11 +1047,21 @@ export function WeeklyGrid({
                       !inRange && styles.dayHeaderMuted,
                     )}
                   >
-                    <div className={styles.dayHeadingLabel}>
-                      <div>{day}</div>
-                      <div className={styles.dayDate}>
-                        {columnDates[i]}
-                      </div>
+                    <div className={styles.dayHeading}>
+                      <span className={styles.dayName}>{day}</span>
+                      <span className={styles.dayDate}>{columnDates[i]}</span>
+                      {showDayCopyPaste && canEditAvailability && inRange && (
+                        <>
+                          <button type="button" className={styles.dayAction} aria-label={copyLabel}
+                            title={copyLabel} onClick={() => copyDay(i)}>
+                            {isCopied ? <Check size={12} /> : <Copy size={12} />}
+                          </button>
+                          <button type="button" className={styles.dayAction} aria-label={pasteLabel}
+                            title={pasteLabel} disabled={!copiedDay} onClick={() => pasteDay(i)}>
+                            <ClipboardPaste size={12} />
+                          </button>
+                        </>
+                      )}
                     </div>
                   </th>
                 );

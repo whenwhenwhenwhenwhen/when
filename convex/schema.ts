@@ -20,6 +20,7 @@ export default defineSchema({
     weekStartDay: v.number(), // 0=Sunday, 1=Monday, ..., 6=Saturday
     weekStartDayExplicit: v.optional(v.boolean()),
     dstNotifications: v.boolean(),
+    showDayCopyPaste: v.optional(v.boolean()),
     nominationHoverEnabled: v.optional(v.boolean()),
     nominationHoverDelayMs: v.optional(v.number()),
     nominationHoverDistancePx: v.optional(v.number()),

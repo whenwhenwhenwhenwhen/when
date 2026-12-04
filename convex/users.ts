@@ -416,6 +416,7 @@ export const currentUserProfile = query({
     timezone: v.string(),
     weekStartDay: v.number(),
     dstNotifications: v.boolean(),
+    showDayCopyPaste: v.boolean(),
     nominationHoverEnabled: v.boolean(),
     nominationHoverDelayMs: v.number(),
     nominationHoverDistancePx: v.number(),
@@ -445,6 +446,7 @@ export const currentUserProfile = query({
       timezone: profile.timezone,
       weekStartDay: getProfileWeekStartDay(profile.weekStartDay, profile.weekStartDayExplicit),
       dstNotifications: profile.dstNotifications,
+      showDayCopyPaste: profile.showDayCopyPaste ?? true,
       nominationHoverEnabled: profile.nominationHoverEnabled ?? true,
       nominationHoverDelayMs: profile.nominationHoverDelayMs ?? 0,
       nominationHoverDistancePx: profile.nominationHoverDistancePx ?? DEFAULT_NOMINATION_HOVER_DISTANCE_PX,
@@ -466,6 +468,7 @@ export const updateProfile = mutation({
     timezone: v.optional(v.string()),
     weekStartDay: v.optional(v.number()),
     dstNotifications: v.optional(v.boolean()),
+    showDayCopyPaste: v.optional(v.boolean()),
     nominationHoverEnabled: v.optional(v.boolean()),
     nominationHoverDelayMs: v.optional(v.number()),
     nominationHoverDistancePx: v.optional(v.number()),
@@ -486,6 +489,9 @@ export const updateProfile = mutation({
     }
     if (args.dstNotifications !== undefined)
       cleanUpdates.dstNotifications = args.dstNotifications;
+    if (args.showDayCopyPaste !== undefined) {
+      cleanUpdates.showDayCopyPaste = args.showDayCopyPaste;
+    }
     if (args.nominationHoverEnabled !== undefined) {
       cleanUpdates.nominationHoverEnabled = args.nominationHoverEnabled;
     }

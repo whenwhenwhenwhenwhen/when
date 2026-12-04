@@ -106,6 +106,28 @@ describe("WeeklyGrid participant timezone editing", () => {
     Element.prototype.getBoundingClientRect = originalGetBoundingClientRect;
   });
 
+  it("pastes the edited participant's slots at the same times on another day", () => {
+    const { props } = renderInteractiveGrid({}, {
+      selections: [
+        makeSelection("1", "09:00", "can-do"),
+        makeSelection("1", "09:30", "maybe"),
+        makeSelection("1", "10:00", "cant-do"),
+        makeSelection("2", "09:00", "maybe"),
+        makeSelection("2", "11:00", "can-do"),
+        { ...makeSelection("1", "10:30", "maybe"), profileId: "other" },
+      ],
+      disallowedSlots: [{ dayKey: "2", timeSlot: "10:00" }],
+    });
+    const paste = screen.getByRole("button", { name: "Paste availability into Tuesday" });
+    expect(paste.hasAttribute("disabled")).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Copy availability from Monday" }));
+    fireEvent.click(paste);
+    expect(props.onBatchChange).toHaveBeenCalledExactlyOnceWith([
+      expect.objectContaining({ dayKey: "2", timeSlot: "09:00", state: "can-do" }),
+      expect.objectContaining({ dayKey: "2", timeSlot: "09:30", state: "maybe" }),
+    ]);
+  });
+
   it.each([
     { start: "blank", next: "can-do" },
     { start: "can-do", next: "cant-do" },
