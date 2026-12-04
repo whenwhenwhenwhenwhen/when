@@ -1,11 +1,11 @@
 name: CI
 
-# `pull_request` covers Renovate's branches too, so dependency bumps are gated
-# by the same checks as human changes. Both jobs are required status checks on
-# main: GitHub auto-merge waits for them, so a green minor or patch bump lands
-# on its own and a red one sits until someone looks.
+# Both jobs are required for pull requests and for the combined commits in
+# main's merge queue. This covers Renovate's automatic merges too.
 on:
   pull_request:
+  merge_group:
+    types: [checks_requested]
   push:
     branches:
       - main

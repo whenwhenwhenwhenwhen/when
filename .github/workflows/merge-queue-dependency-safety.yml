@@ -1,0 +1,26 @@
+name: Merge queue dependency safety
+
+on:
+  merge_group:
+    types: [checks_requested]
+
+permissions: {}
+
+jobs:
+  verify:
+    name: Dependency update safety
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # GitHub requires each PR to pass dependency safety before queue admission.
+      # CI tests the combined code and lockfile on the temporary queue commit.
+      - name: Verify the default-branch merge group
+        env:
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          GROUP_BASE_REF: ${{ github.event.merge_group.base_ref }}
+          GROUP_HEAD_SHA: ${{ github.event.merge_group.head_sha }}
+        run: |
+          if [[ "$GROUP_BASE_REF" != "refs/heads/$DEFAULT_BRANCH" || "$GROUP_HEAD_SHA" != "$GITHUB_SHA" ]]; then
+            echo "::error::Expected a merge group for the default branch and current commit."
+            exit 1
+          fi
