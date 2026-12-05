@@ -2332,6 +2332,137 @@ tr:has(> .gridCell:hover) > .timeCell {
     flex-direction: column;
   }
 
+  .scheduleShell {
+    --mobile-schedule-header-height: 3.25rem;
+  }
+
+  .mobileScheduleHeaderInner {
+    display: grid;
+    grid-template-columns: auto auto minmax(0, 1fr) auto;
+    align-items: center;
+    justify-content: stretch;
+    height: var(--mobile-schedule-header-height);
+    gap: var(--space-1);
+    padding: 0 var(--space-2);
+  }
+
+  .mobileScheduleHeaderInner .brandLink,
+  .mobileHeaderButton {
+    display: grid;
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0;
+    place-items: center;
+    clip-path: none;
+  }
+
+  .mobileScheduleHeaderInner .scheduleTitle {
+    font-size: 1rem;
+  }
+
+  .mobileHeaderPopover {
+    position: fixed;
+    inset: calc(var(--mobile-schedule-header-height) + var(--space-1)) auto auto;
+    width: min(22rem, calc(100% - 2 * var(--space-3)));
+    max-height: calc(100dvh - var(--mobile-schedule-header-height) - var(--space-4));
+    margin: 0;
+    padding: var(--space-3);
+    overflow: auto;
+    overscroll-behavior: contain;
+    overflow-wrap: anywhere;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    color: var(--color-text);
+    background: var(--color-surface);
+    box-shadow: var(--shadow-lg);
+  }
+
+  .mobileScheduleMenu {
+    left: var(--space-3);
+  }
+
+  .mobileScheduleInfo {
+    right: var(--space-3);
+  }
+
+  .mobileScheduleInfo .subtleText {
+    margin-top: var(--space-2);
+  }
+
+  .mobileProfileAvatar {
+    display: grid;
+    width: 2rem;
+    height: 2rem;
+    flex: 0 0 auto;
+    place-items: center;
+    overflow: hidden;
+    border-radius: var(--radius-pill);
+    color: var(--color-text-muted);
+    background: var(--color-surface-muted);
+  }
+
+  .mobileProfileAvatar > * {
+    grid-area: 1 / 1;
+  }
+
+  .mobileProfileAvatar .avatarSm {
+    width: 100%;
+    height: 100%;
+  }
+
+  .mobileScheduleActions {
+    display: grid;
+    gap: var(--space-1);
+    margin-block: var(--space-2);
+    padding-block: var(--space-2);
+    border-block: 1px solid var(--color-border);
+  }
+
+  .mobileScheduleActions > button,
+  .mobileScheduleActions > .menuWrapper > button {
+    width: 100%;
+    min-height: 2.75rem;
+    justify-content: flex-start;
+    padding-inline: var(--space-3);
+    clip-path: none;
+  }
+
+  .mobileScheduleActions > .menuWrapper > button .iconXs:last-child {
+    margin-inline-start: auto;
+  }
+
+  .mobileScheduleActions .menuDropdown {
+    position: static;
+    width: 100%;
+    box-shadow: none;
+  }
+
+  .mobileScheduleActions .menuItem,
+  .mobileScheduleActions .menuItemDisabled {
+    min-height: 2.75rem;
+  }
+
+  .mainWide {
+    overflow-y: auto;
+  }
+
+  .mainWide > :not(.gridRoot) {
+    flex-shrink: 0;
+  }
+
+  .gridRoot {
+    min-height: 12rem;
+  }
+
+  .guestSchedule .gridRoot {
+    flex: none;
+  }
+
+  .displayNameInput {
+    width: 100%;
+    font-size: 1rem;
+  }
+
   .scheduleHeaderWithLocks {
     display: flex;
   }

@@ -1,5 +1,5 @@
 import { DEFAULT_WEEK_START_DAY } from "../../shared/weekStart";
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef, useSyncExternalStore } from "react";
 import { useParams } from "react-router";
 import { useQuery, useMutation } from "convex/react";
 import { ConvexError } from "convex/values";
@@ -37,6 +37,16 @@ import styles from "../styles/app.module.css";
 type AllowMode = "auto" | "allow" | "dont-allow";
 type CreatorMode = "limit" | "nominate" | "lock" | null;
 const SELECT_MODE_STORAGE_KEY = "when_select_mode";
+const mobileScheduleQuery = globalThis.matchMedia?.("(max-width: 760px)");
+
+function subscribeToMobileSchedule(onChange: () => void) {
+  mobileScheduleQuery?.addEventListener("change", onChange);
+  return () => mobileScheduleQuery?.removeEventListener("change", onChange);
+}
+
+function getMobileScheduleSnapshot() {
+  return mobileScheduleQuery?.matches ?? false;
+}
 
 function readViewedWeeks(storageKey: string): string[] {
   try {
@@ -61,6 +71,8 @@ export function ScheduleView() {
 }
 
 function SchedulePage({ id }: { id: string | undefined }) {
+  const isMobile = useSyncExternalStore(subscribeToMobileSchedule, getMobileScheduleSnapshot);
+  const mobileMenuRef = useRef<HTMLElement>(null);
   const { isAuthenticated } = useWhenAuth();
   const { showToast } = useToast();
   const { anonymousClaim, displayName, setDisplayName, hasInteracted } =
@@ -834,44 +846,163 @@ function SchedulePage({ id }: { id: string | undefined }) {
       ];
   const applyHelp = applyOptions.map(({ label, description }) => `${label}: ${description}`).join("\n\n");
   const lockedDays = getLockedScheduleDays(schedule, referenceDate, weekStartDay);
+  const showDisplayNamePrompt = !canInteract && !isAuthenticated && !isBlocked && !isParticipationClosed;
+
+  const scheduleMeta = (
+    <div className={styles.scheduleMeta}>
+      <span className={cx(
+        styles.badge,
+        schedule.type === "one-off" ? styles.badgeOneOff : styles.badgeRecurring,
+      )}>
+        {schedule.type === "one-off" ? "One-off" : "Recurring"}
+      </span>
+      <span className={styles.faintText}>by {schedule.creatorName}</span>
+    </div>
+  );
+  const scheduleDescription = schedule.description && (
+    <p className={styles.subtleText}>{schedule.description}</p>
+  );
+
+  const closeMobileMenu = () => mobileMenuRef.current?.hidePopover();
+  const summaryAction = (
+    <button
+      type="button"
+      onClick={() => {
+        closeMobileMenu();
+        setShowSummaryModal(true);
+      }}
+      className={styles.buttonSecondarySmall}
+      aria-haspopup="dialog"
+    >
+      Summary
+    </button>
+  );
+  const scheduleOptions = isCreator && (
+    <ScheduleOptionsMenu
+      acceptParticipation={schedule.acceptParticipation !== false}
+      allowCantDo={!schedule.disallowCantDo}
+      anyoneCanLock={!!schedule.anyoneCanLock}
+      onDisallowOutsideNominations={handleDisallowOutsideNominations}
+      onToggleAcceptParticipation={handleToggleAcceptParticipation}
+      onToggleAllowCantDo={handleToggleAllowCantDo}
+      onToggleAnyoneCanLock={handleToggleAnyoneCanLock}
+      onEditSchedule={() => {
+        closeMobileMenu();
+        setShowEditModal(true);
+      }}
+      discordLinkAction={
+        <DiscordLinkButton
+          scheduleId={schedule._id}
+          scheduleType={schedule.type}
+          profileId={profile?._id ?? null}
+          anonymousClaim={callerAnonymousClaim}
+          isCreator
+          linkButtonClassName={cx(styles.menuItem, styles.menuItemWithIcon)}
+        />
+      }
+    />
+  );
+  const participantProfiles = (schedule.profiles ?? []).filter(
+    (participant) => participant._id !== schedule.creatorProfileId,
+  );
+  const participantsMenu = isCreator && participantProfiles.length > 0 && (
+    <ParticipantsMenu
+      triggerLabel={isMobile ? "Users" : undefined}
+      participants={participantProfiles}
+      availabilityLinks={schedule.availabilityLinks ?? []}
+      lockEditors={schedule.lockEditors ?? []}
+      editingProfileId={editingProfileId}
+      onEditUser={(profileId) => {
+        closeMobileMenu();
+        handleEditParticipant(profileId);
+      }}
+      onStopEditing={() => {
+        closeMobileMenu();
+        handleStopEditingParticipant();
+      }}
+      onDeleteUser={handleDeleteParticipant}
+      onBlockUser={handleBlockParticipant}
+      onPromoteLockEditor={handlePromoteLockEditor}
+      onDemoteLockEditor={handleDemoteLockEditor}
+    />
+  );
+  const availabilitiesMenu = isSsoUser && profile && canInteract && (
+    <AvailabilitiesMenu
+      triggerLabel={isMobile ? "Availabilities" : undefined}
+      scheduleType={schedule.type}
+      weekOffset={weekOffset}
+      isSsoUser={isSsoUser}
+      profileId={profile._id}
+      savedAvailabilities={savedAvailabilities ?? []}
+      currentLink={currentLink}
+      onApply={(savedAvailabilityId) => {
+        closeMobileMenu();
+        if (savedAvailabilityId) {
+          void handleApplyAvailability(savedAvailabilityId);
+        } else {
+          setShowApplyModal(true);
+        }
+      }}
+      onSaveOverwriteDefault={handleSaveOverwriteDefault}
+      onSaveNew={() => {
+        closeMobileMenu();
+        setShowSaveNewModal(true);
+      }}
+      onUnlink={handleUnlink}
+      onManage={() => {
+        closeMobileMenu();
+        setShowManageModal(true);
+      }}
+    />
+  );
+  const archiveAction = !isCreator && viewerScheduleState?.canArchive && (
+    <button
+      type="button"
+      onClick={handleToggleArchive}
+      disabled={isArchiving || viewerScheduleState.isExpired}
+      className={styles.buttonSecondarySmall}
+      title={
+        viewerScheduleState.isExpired
+          ? "This one-off schedule is archived because its date window has ended."
+          : undefined
+      }
+    >
+      {isArchiving
+        ? "Updating..."
+        : viewerScheduleState.isExpired
+          ? "Archived (ended)"
+          : viewerScheduleState.isManuallyArchived
+            ? "Unarchive"
+            : "Archive"}
+    </button>
+  );
 
   return (
     <div className={cx(styles.appShell, styles.scheduleShell)}>
-      <Header />
-      <main className={styles.mainWide}>
+      <Header
+        mobileSchedule={isMobile ? {
+          title: schedule.title,
+          details: <>{scheduleMeta}{scheduleDescription}</>,
+          actions: <>{summaryAction}{scheduleOptions}{participantsMenu}{availabilitiesMenu}{archiveAction}</>,
+          menuRef: mobileMenuRef,
+        } : undefined}
+      />
+      <main className={cx(styles.mainWide, showDisplayNamePrompt && styles.guestSchedule)}>
         {/* Schedule Header */}
         <div className={styles.scheduleHeader}>
           <div className={cx(
             styles.scheduleHeaderRow,
             lockedDays.length > 0 && styles.scheduleHeaderWithLocks,
           )}>
-            <div>
-              <div className={styles.scheduleTitleRow}>
-                <h1 className={styles.scheduleTitle}>
-                  {schedule.title}
-                </h1>
-                <div className={styles.scheduleMeta}>
-                  <span
-                    className={cx(
-                      styles.badge,
-                      schedule.type === "one-off"
-                        ? styles.badgeOneOff
-                        : styles.badgeRecurring,
-                    )}
-                  >
-                    {schedule.type === "one-off" ? "One-off" : "Recurring"}
-                  </span>
-                  <span className={styles.faintText}>
-                    by {schedule.creatorName}
-                  </span>
+            {!isMobile && (
+              <div>
+                <div className={styles.scheduleTitleRow}>
+                  <h1 className={styles.scheduleTitle}>{schedule.title}</h1>
+                  {scheduleMeta}
                 </div>
+                {scheduleDescription}
               </div>
-              {schedule.description && (
-                <p className={styles.subtleText}>
-                  {schedule.description}
-                </p>
-              )}
-            </div>
+            )}
             {lockedDays.length > 0 && (
               <section className={styles.lockedTimes} aria-label="Locked-in times">
                 <ul className={styles.lockedTimesList}>
@@ -892,70 +1023,13 @@ function SchedulePage({ id }: { id: string | undefined }) {
               <span className={styles.faintText}>
                 My timezone: {timezone}
               </span>
-              <div className={styles.creatorActionRow}>
-                <button
-                  type="button"
-                  onClick={() => setShowSummaryModal(true)}
-                  className={styles.buttonSecondarySmall}
-                  aria-haspopup="dialog"
-                >
-                  Summary
-                </button>
-                {isCreator && (
-                  <ScheduleOptionsMenu
-                    acceptParticipation={
-                      schedule.acceptParticipation !== false
-                    }
-                    allowCantDo={!schedule.disallowCantDo}
-                    anyoneCanLock={!!schedule.anyoneCanLock}
-                    onDisallowOutsideNominations={
-                      handleDisallowOutsideNominations
-                    }
-                    onToggleAcceptParticipation={
-                      handleToggleAcceptParticipation
-                    }
-                    onToggleAllowCantDo={handleToggleAllowCantDo}
-                    onToggleAnyoneCanLock={handleToggleAnyoneCanLock}
-                    onEditSchedule={() => setShowEditModal(true)}
-                    discordLinkAction={
-                      <DiscordLinkButton
-                        scheduleId={schedule._id}
-                        scheduleType={schedule.type}
-                        profileId={profile?._id ?? null}
-                        anonymousClaim={
-                          isAuthenticated ? undefined : anonymousClaim || undefined
-                        }
-                        isCreator
-                        linkButtonClassName={cx(
-                          styles.menuItem,
-                          styles.menuItemWithIcon,
-                        )}
-                      />
-                    }
-                  />
-                )}
-                {!isCreator && viewerScheduleState?.canArchive && (
-                  <button
-                    type="button"
-                    onClick={handleToggleArchive}
-                    disabled={isArchiving || viewerScheduleState.isExpired}
-                    className={styles.buttonSecondarySmall}
-                    title={
-                      viewerScheduleState.isExpired
-                        ? "This one-off schedule is archived because its date window has ended."
-                        : undefined
-                    }
-                  >
-                    {isArchiving
-                      ? "Updating..."
-                      : viewerScheduleState.isExpired
-                        ? "Archived (ended)"
-                        : viewerScheduleState.isManuallyArchived
-                          ? "Unarchive"
-                          : "Archive"}
-                  </button>
-                )}
-              </div>
+              {!isMobile && (
+                <div className={styles.creatorActionRow}>
+                  {summaryAction}
+                  {scheduleOptions}
+                  {archiveAction}
+                </div>
+              )}
             </div>
           </div>
         </div>
@@ -1015,10 +1089,11 @@ function SchedulePage({ id }: { id: string | undefined }) {
         )}
 
         {/* Anonymous user prompt */}
-        {!canInteract && !isAuthenticated && !isBlocked && !isParticipationClosed && (
+        {showDisplayNamePrompt && (
           <DisplayNamePrompt
             currentName={displayName}
             onSubmit={handleDisplayNameSubmit}
+            autoFocus={!isMobile}
           />
         )}
 
@@ -1113,50 +1188,8 @@ function SchedulePage({ id }: { id: string | undefined }) {
             </button>
           )}
 
-          {/* Participants menu (creator only) */}
-          {isCreator && schedule && (() => {
-            // Get participants (profiles that have selections, excluding creator)
-            const participantProfiles = (schedule.profiles || []).filter(
-              (p: any) => p._id !== schedule.creatorProfileId
-            );
-            return participantProfiles.length > 0 ? (
-              <ParticipantsMenu
-                participants={participantProfiles}
-                availabilityLinks={schedule.availabilityLinks || []}
-                lockEditors={(schedule.lockEditors as string[] | undefined) || []}
-                editingProfileId={editingProfileId}
-                onEditUser={handleEditParticipant}
-                onStopEditing={handleStopEditingParticipant}
-                onDeleteUser={handleDeleteParticipant}
-                onBlockUser={handleBlockParticipant}
-                onPromoteLockEditor={handlePromoteLockEditor}
-                onDemoteLockEditor={handleDemoteLockEditor}
-              />
-            ) : null;
-          })()}
-
-          {/* Availabilities menu (SSO users only) */}
-          {isSsoUser && profile && canInteract && (
-            <AvailabilitiesMenu
-              scheduleType={schedule.type}
-              weekOffset={weekOffset}
-              isSsoUser={!!isSsoUser}
-              profileId={profile._id}
-              savedAvailabilities={savedAvailabilities ?? []}
-              currentLink={currentLink}
-              onApply={(savedAvailabilityId) => {
-                if (savedAvailabilityId) {
-                  void handleApplyAvailability(savedAvailabilityId);
-                } else {
-                  setShowApplyModal(true);
-                }
-              }}
-              onSaveOverwriteDefault={handleSaveOverwriteDefault}
-              onSaveNew={() => setShowSaveNewModal(true)}
-              onUnlink={handleUnlink}
-              onManage={() => setShowManageModal(true)}
-            />
-          )}
+          {!isMobile && participantsMenu}
+          {!isMobile && availabilitiesMenu}
 
           {/* Clear button */}
           {canInteract && (

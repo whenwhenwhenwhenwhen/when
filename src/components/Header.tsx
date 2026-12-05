@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode, type RefObject } from "react";
 import { useMutation, useQuery } from "convex/react";
+import { Info, Menu, UserRound } from "lucide-react";
 import { useLocation, useNavigate } from "react-router";
 import { api } from "../../convex/_generated/api";
 import { useWhenAuth } from "../lib/authClient";
@@ -7,13 +8,87 @@ import { useAnonymousUser } from "../hooks/useAnonymousUser";
 import { UserSettingsModal } from "./UserSettingsModal";
 import { AnimatedTitle } from "./AnimatedTitle";
 import { SignInButtons } from "./SignInButtons";
+import { cx } from "../lib/classes";
 import favicon from "../assets/favicon.svg";
 import styles from "../styles/app.module.css";
 
 const CALENDAR_REOPEN_SETTINGS_KEY =
   "whengames_reopen_settings_after_calendar_oauth";
 
-export function Header() {
+interface MobileScheduleNavigation {
+  title: string;
+  details: ReactNode;
+  actions: ReactNode;
+  menuRef: RefObject<HTMLElement | null>;
+}
+
+function MobileScheduleHeader({
+  schedule,
+  brand,
+  user,
+  accountActions,
+}: {
+  schedule: MobileScheduleNavigation;
+  brand: ReactNode;
+  user: ReactNode;
+  accountActions: ReactNode;
+}) {
+  const menuId = useId();
+  const infoId = useId();
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  return (
+    <div className={cx(styles.headerInner, styles.mobileScheduleHeaderInner)}>
+      {brand}
+      <button
+        type="button"
+        className={cx(styles.navButton, styles.mobileHeaderButton)}
+        aria-label="Schedule menu"
+        popoverTarget={menuId}
+      >
+        <Menu aria-hidden="true" />
+      </button>
+      <h1 className={cx(styles.scheduleTitle, styles.truncate)}>{schedule.title}</h1>
+      <button
+        type="button"
+        className={cx(styles.navButton, styles.mobileHeaderButton)}
+        aria-label="Schedule info"
+        popoverTarget={infoId}
+      >
+        <Info aria-hidden="true" />
+      </button>
+
+      <nav
+        id={menuId}
+        ref={schedule.menuRef}
+        popover="auto"
+        aria-label="Schedule menu"
+        className={cx(styles.mobileHeaderPopover, styles.mobileScheduleMenu)}
+        onToggle={(event) => setMenuOpen(event.newState === "open")}
+      >
+        {menuOpen && (
+          <>
+            {user}
+            <div className={styles.mobileScheduleActions}>{schedule.actions}</div>
+            <div className={styles.headerActions}>{accountActions}</div>
+          </>
+        )}
+      </nav>
+      <section
+        id={infoId}
+        popover="auto"
+        aria-label="Schedule info"
+        className={cx(styles.mobileHeaderPopover, styles.mobileScheduleInfo)}
+        tabIndex={0}
+      >
+        <h2 className={styles.sectionTitle}>{schedule.title}</h2>
+        {schedule.details}
+      </section>
+    </div>
+  );
+}
+
+export function Header({ mobileSchedule }: { mobileSchedule?: MobileScheduleNavigation }) {
   const { isAuthenticated, isLoading, signOut } = useWhenAuth();
   const {
     anonymousClaim,
@@ -62,6 +137,8 @@ export function Header() {
     startAnonymousUser();
   };
 
+  const closeMobileMenu = () => mobileSchedule?.menuRef.current?.hidePopover();
+
   const handleCloseSettings = () => {
     setShowSettings(false);
     if (!settingsRequested) return;
@@ -75,87 +152,95 @@ export function Header() {
     );
   };
 
+  const signedIn = isAuthenticated || profile?.isAuthenticated;
+  const userName = profile?.displayName || profile?.ssoName || profile?.ssoEmail;
+  const profileImage = profile?.ssoImage || profile?.profileImageUrl;
+  const avatar = profileImage && (
+    <img
+      key={profileImage}
+      src={profileImage}
+      alt=""
+      className={styles.avatarSm}
+      onError={(event) => { event.currentTarget.style.display = "none"; }}
+    />
+  );
+  const brand = (
+    <a href="/" className={styles.brandLink} aria-label={mobileSchedule ? "When? home" : undefined}>
+      <img src={favicon} alt="" aria-hidden="true" className={styles.brandIcon} />
+      {!mobileSchedule && <AnimatedTitle />}
+    </a>
+  );
+  const accountActions = isLoading ? (
+    <span className={styles.faintText}>Loading...</span>
+  ) : (
+    <>
+      {!signedIn && <SignInButtons />}
+      {(signedIn || profile) && (
+        <button
+          type="button"
+          onClick={() => {
+            closeMobileMenu();
+            setShowSettings(true);
+          }}
+          className={styles.navButton}
+        >
+          Settings
+        </button>
+      )}
+      {(signedIn || (hasInteracted && profile)) && (
+        <button
+          type="button"
+          onClick={() => {
+            closeMobileMenu();
+            if (signedIn) {
+              handleLogout();
+            } else {
+              clearAnonymousUser();
+              window.location.reload();
+            }
+          }}
+          className={styles.navButton}
+        >
+          Logout
+        </button>
+      )}
+    </>
+  );
+
   return (
     <>
       <header className={styles.header}>
-        <div className={styles.headerInner}>
-          <a href="/" className={styles.brandLink}>
-            <img
-              src={favicon}
-              alt=""
-              aria-hidden="true"
-              className={styles.brandIcon}
-            />
-            <AnimatedTitle />
-          </a>
-
-          <div className={styles.headerActions}>
-            {isLoading ? (
-              <span className={styles.faintText}>Loading...</span>
-            ) : isAuthenticated || profile?.isAuthenticated ? (
-              <>
-                <div className={styles.userInfo}>
-                  {(profile?.ssoImage || profile?.profileImageUrl) ? (
-                    <img
-                      src={profile.ssoImage || profile.profileImageUrl}
-                      alt=""
-                      className={styles.avatarSm}
-                      onError={(e) => {
-                        (e.target as HTMLImageElement).style.display = "none";
-                      }}
-                    />
-                  ) : null}
-                  <span className={styles.bodyText}>
-                    {profile?.displayName ||
-                      profile?.ssoName ||
-                      profile?.ssoEmail ||
-                      "User"}
-                  </span>
-                </div>
-                <button
-                  onClick={() => setShowSettings(true)}
-                  className={styles.navButton}
-                >
-                  Settings
-                </button>
-                <button
-                  onClick={handleLogout}
-                  className={styles.navButton}
-                >
-                  Logout
-                </button>
-              </>
-            ) : (
-              <>
-                {hasInteracted && profile && (
-                  <span className={styles.subtleText}>
-                    {profile.displayName}
-                  </span>
-                )}
-                <SignInButtons />
-                {profile && (
-                  <button
-                    onClick={() => setShowSettings(true)}
-                    className={styles.navButton}
-                  >
-                    Settings
-                  </button>
-                )}
-                {hasInteracted && profile && (
-                  <button
-                    onClick={() => {
-                      clearAnonymousUser();
-                      window.location.reload();
-                    }}
-                    className={styles.navButton}
-                  >
-                    Logout
-                  </button>
-                )}
-              </>
+        {mobileSchedule ? (
+          <MobileScheduleHeader
+            schedule={mobileSchedule}
+            brand={brand}
+            user={(
+              <div className={styles.userInfo}>
+                <span className={styles.mobileProfileAvatar}>
+                  <UserRound className={styles.iconMd} aria-hidden="true" />
+                  {avatar}
+                </span>
+                <span className={styles.bodyText}>{userName || (signedIn ? "User" : "Guest")}</span>
+              </div>
             )}
+            accountActions={accountActions}
+          />
+        ) : (
+          <div className={styles.headerInner}>
+            {brand}
+            <div className={styles.headerActions}>
+              {!isLoading && (signedIn ? (
+                <div className={styles.userInfo}>
+                  {avatar}
+                  <span className={styles.bodyText}>{userName || "User"}</span>
+                </div>
+              ) : hasInteracted && profile && (
+                <span className={styles.subtleText}>{profile.displayName}</span>
+              ))}
+              {accountActions}
+            </div>
           </div>
-        </div>
+        )}
       </header>
 
       {showSettings && profile && (

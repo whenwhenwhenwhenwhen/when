@@ -27,6 +27,7 @@ interface AvailabilityLink {
 }
 
 interface Props {
+  triggerLabel?: string;
   participants: Participant[];
   availabilityLinks: AvailabilityLink[];
   lockEditors: string[];
@@ -40,6 +41,7 @@ interface Props {
 }
 
 export function ParticipantsMenu({
+  triggerLabel,
   participants,
   availabilityLinks,
   lockEditors,
@@ -97,6 +99,8 @@ export function ParticipantsMenu({
   return (
     <div className={styles.menuWrapper} ref={menuRef}>
       <button
+        type="button"
+        aria-expanded={isOpen}
         onClick={() => setIsOpen(!isOpen)}
         className={cx(styles.menuButton, buttonStateClass)}
         title={
@@ -106,7 +110,7 @@ export function ParticipantsMenu({
         }
       >
         <Users className={styles.iconSm} aria-hidden="true" />
-        {buttonLabel}
+        {triggerLabel ?? buttonLabel}
         <ChevronDown className={styles.iconXs} aria-hidden="true" />
       </button>
 

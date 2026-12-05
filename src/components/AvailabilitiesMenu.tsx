@@ -17,6 +17,7 @@ interface AvailabilityLink {
 }
 
 interface Props {
+  triggerLabel?: string;
   scheduleType: "one-off" | "recurring";
   weekOffset: number;
   isSsoUser: boolean;
@@ -31,6 +32,7 @@ interface Props {
 }
 
 export function AvailabilitiesMenu({
+  triggerLabel,
   scheduleType,
   weekOffset,
   isSsoUser,
@@ -106,7 +108,7 @@ export function AvailabilitiesMenu({
         className={cx(styles.menuButton, buttonStateClass)}
         title={buttonTitle}
       >
-        {buttonLabel}
+        {triggerLabel ?? buttonLabel}
         {!isNonCurrentWeek && (
           <ChevronDown
             className={styles.iconXs}
