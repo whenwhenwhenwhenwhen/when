@@ -73,6 +73,7 @@ export function ScheduleView() {
 function SchedulePage({ id }: { id: string | undefined }) {
   const isMobile = useSyncExternalStore(subscribeToMobileSchedule, getMobileScheduleSnapshot);
   const mobileMenuRef = useRef<HTMLElement>(null);
+  const scheduleScrollRef = useRef<HTMLDivElement>(null);
   const { isAuthenticated } = useWhenAuth();
   const { showToast } = useToast();
   const { anonymousClaim, displayName, setDisplayName, hasInteracted } =
@@ -977,6 +978,258 @@ function SchedulePage({ id }: { id: string | undefined }) {
     </button>
   );
 
+  const scheduleControls = (
+    <div className={styles.scheduleControls}>
+      {/* Schedule Header */}
+      <div className={styles.scheduleHeader}>
+        <div className={cx(
+          styles.scheduleHeaderRow,
+          lockedDays.length > 0 && styles.scheduleHeaderWithLocks,
+        )}>
+          {!isMobile && (
+            <div>
+              <div className={styles.scheduleTitleRow}>
+                <h1 className={styles.scheduleTitle}>{schedule.title}</h1>
+                {scheduleMeta}
+              </div>
+              {scheduleDescription}
+            </div>
+          )}
+          {lockedDays.length > 0 && (
+            <section className={styles.lockedTimes} aria-label="Locked-in times">
+              <ul className={styles.lockedTimesList}>
+                {lockedDays.map(({ date, windows }) => (
+                  <li key={date.toISODate()}>
+                    <strong>
+                      {schedule.type === "one-off"
+                        ? date.toLocaleString(DateTime.DATE_MED_WITH_WEEKDAY)
+                        : date.weekdayLong}
+                    </strong>
+                    {" · "}{windows.map(formatLockedWindow).join(", ")}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+          <div className={styles.creatorActions}>
+            <span className={styles.faintText}>
+              My timezone: {timezone}
+            </span>
+            {!isMobile && (
+              <div className={styles.creatorActionRow}>
+                {summaryAction}
+                {scheduleOptions}
+                {archiveAction}
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* Editing another user banner */}
+      {editingProfileId && (() => {
+        const editingUser = (schedule.profiles || []).find(
+          (p: any) => p._id === editingProfileId
+        );
+        return editingUser ? (
+          <div className={cx(styles.panel, styles.panelWarning, styles.spaceBottomMedium)}>
+            <p className={styles.warningText}>
+              You are editing <strong>{editingUser.displayName}</strong>&apos;s availability.{" "}
+              <button
+                onClick={handleStopEditingParticipant}
+                className={styles.warningTextButton}
+              >
+                Stop editing
+              </button>
+            </p>
+          </div>
+        ) : null;
+      })()}
+
+      {/* Participation closed banner (non-creators) */}
+      {!isCreator && schedule.acceptParticipation === false && (
+        <div className={cx(styles.panel, styles.panelDanger, styles.spaceBottomMedium)}>
+          <p className={styles.errorText}>
+            The creator has closed participation for this schedule. You cannot make changes to your availability.
+          </p>
+        </div>
+      )}
+
+      {/* Blocked user banner */}
+      {!isCreator && profile && schedule.blockedProfileIds?.includes(profile._id as string) && (
+        <div className={cx(styles.panel, styles.panelDanger, styles.spaceBottomMedium)}>
+          <p className={styles.errorText}>
+            You have been blocked from participating in this schedule.
+          </p>
+        </div>
+      )}
+
+      {/* Non-current week banner for recurring schedules */}
+      {schedule.type === "recurring" && weekOffset !== 0 && (
+        <div className={cx(styles.panel, styles.panelWarning, styles.spaceBottomMedium)}>
+          <p className={styles.warningText}>
+            Nomination changes made on non-current weeks are one-off exceptions.{" "}
+            <button
+              onClick={() => setWeekOffset(0)}
+              className={styles.warningTextButton}
+            >
+              Click 'Today'
+            </button>{" "}
+            to update nominations for recurring weeks.
+          </p>
+        </div>
+      )}
+
+      {/* Anonymous user prompt */}
+      {showDisplayNamePrompt && (
+        <DisplayNamePrompt
+          currentName={displayName}
+          onSubmit={handleDisplayNameSubmit}
+          autoFocus={!isMobile}
+        />
+      )}
+
+      {/* Controls bar */}
+      <div className={styles.toolbar}>
+        {/* Apply mode / Select mode */}
+        <div className={styles.inlineClusterTight}>
+          <label htmlFor="apply-mode" className={styles.calendarLabel} title={applyHelp}>Apply:</label>
+          <select
+            id="apply-mode"
+            value={inLimitMode ? allowMode : activeSelectMode}
+            onChange={(e) => inLimitMode
+              ? setAllowMode(e.target.value as AllowMode)
+              : setSelectMode(e.target.value as SelectMode)}
+            className={styles.selectControl}
+            title={applyHelp}
+          >
+            {applyOptions.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
+          </select>
+        </div>
+
+        {/* Legend */}
+        <div className={styles.legend}>
+          <span className={styles.legendItem}>
+            <span className={cx(styles.legendSwatch, styles.canDoSwatch)}></span>
+            Can Do
+          </span>
+          {!schedule.disallowCantDo && (
+            <span className={styles.legendItem}>
+              <span className={cx(styles.legendSwatch, styles.cantDoSwatch)}></span>
+              Can&apos;t Do
+            </span>
+          )}
+          <span className={styles.legendItem}>
+            <span className={cx(styles.legendSwatch, styles.maybeSwatch)}></span>
+            Maybe
+          </span>
+        </div>
+
+        {/* Creator mode buttons (radio-style) */}
+        {isCreator && (
+          <div className={cx(styles.inlineClusterTight, styles.toolbarSpacer)}>
+            <button
+              onClick={() => setCreatorMode("limit")}
+              className={cx(
+                styles.modeButton,
+                creatorMode === "limit"
+                  ? cx(styles.modeButtonActive, styles.modeLimitActive)
+                  : undefined,
+              )}
+            >
+              Allow/Disallow
+            </button>
+            <button
+              onClick={() => setCreatorMode("nominate")}
+              className={cx(
+                styles.modeButton,
+                creatorMode === "nominate"
+                  ? cx(styles.modeButtonActive, styles.modeNominateActive)
+                  : undefined,
+              )}
+            >
+              Nominate
+            </button>
+            <button
+              onClick={() => setCreatorMode("lock")}
+              className={cx(
+                styles.modeButton,
+                creatorMode === "lock"
+                  ? cx(styles.modeButtonActive, styles.modeLockActive)
+                  : undefined,
+              )}
+            >
+              Lock In
+            </button>
+          </div>
+        )}
+
+        {/* Lock In Time toggle for non-creator lock editors */}
+        {!isCreator && canLock && (
+          <button
+            onClick={() => setCreatorMode(creatorMode === "lock" ? null : "lock")}
+            className={cx(
+              styles.modeButton,
+              styles.toolbarSpacer,
+              creatorMode === "lock"
+                ? cx(styles.modeButtonActive, styles.modeLockActive)
+                : undefined,
+            )}
+          >
+            Lock In Time
+          </button>
+        )}
+
+        {!isMobile && participantsMenu}
+        {!isMobile && availabilitiesMenu}
+
+        {/* Clear button */}
+        {canInteract && (
+          <button
+            onClick={() => setShowClearModal(true)}
+            className={styles.modeButtonDanger}
+          >
+            Clear
+          </button>
+        )}
+
+        {/* Week navigation */}
+        <div className={cx(styles.inlineClusterTight, styles.weekNavigation)}>
+          {openingWeekOffset === 0 && weekOffset !== 0 && (
+            <button
+              type="button"
+              onClick={() => setWeekOffset(0)}
+              className={styles.buttonSecondarySmall}
+            >
+              Today
+            </button>
+          )}
+          <button
+            onClick={handleWeekBack}
+            disabled={!canGoBack()}
+            className={styles.navButton}
+            title="Previous week"
+            aria-label="Previous week"
+          >
+            <ArrowLeft className={styles.iconSm} aria-hidden="true" />
+          </button>
+          <span className={styles.weekRange}>
+            {`${weekDates[0].toFormat("MMM d")} – ${weekDates[6].toFormat("MMM d, yyyy")}`}
+          </span>
+          <button
+            onClick={handleWeekForward}
+            disabled={!canGoForward}
+            className={cx(styles.navButton, highlightNextWeek && styles.navButtonFutureWeek)}
+            title="Next week"
+            aria-label="Next week"
+          >
+            <ArrowRight className={styles.iconSm} aria-hidden="true" />
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+
   return (
     <div className={cx(styles.appShell, styles.scheduleShell)}>
       <Header
@@ -987,276 +1240,38 @@ function SchedulePage({ id }: { id: string | undefined }) {
           menuRef: mobileMenuRef,
         } : undefined}
       />
-      <main className={cx(styles.mainWide, showDisplayNamePrompt && styles.guestSchedule)}>
-        {/* Schedule Header */}
-        <div className={styles.scheduleHeader}>
-          <div className={cx(
-            styles.scheduleHeaderRow,
-            lockedDays.length > 0 && styles.scheduleHeaderWithLocks,
-          )}>
-            {!isMobile && (
-              <div>
-                <div className={styles.scheduleTitleRow}>
-                  <h1 className={styles.scheduleTitle}>{schedule.title}</h1>
-                  {scheduleMeta}
-                </div>
-                {scheduleDescription}
-              </div>
-            )}
-            {lockedDays.length > 0 && (
-              <section className={styles.lockedTimes} aria-label="Locked-in times">
-                <ul className={styles.lockedTimesList}>
-                  {lockedDays.map(({ date, windows }) => (
-                    <li key={date.toISODate()}>
-                      <strong>
-                        {schedule.type === "one-off"
-                          ? date.toLocaleString(DateTime.DATE_MED_WITH_WEEKDAY)
-                          : date.weekdayLong}
-                      </strong>
-                      {" · "}{windows.map(formatLockedWindow).join(", ")}
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            )}
-            <div className={styles.creatorActions}>
-              <span className={styles.faintText}>
-                My timezone: {timezone}
-              </span>
-              {!isMobile && (
-                <div className={styles.creatorActionRow}>
-                  {summaryAction}
-                  {scheduleOptions}
-                  {archiveAction}
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-
-        {/* Editing another user banner */}
-        {editingProfileId && (() => {
-          const editingUser = (schedule.profiles || []).find(
-            (p: any) => p._id === editingProfileId
-          );
-          return editingUser ? (
-            <div className={cx(styles.panel, styles.panelWarning, styles.spaceBottomMedium)}>
-              <p className={styles.warningText}>
-                You are editing <strong>{editingUser.displayName}</strong>&apos;s availability.{" "}
-                <button
-                  onClick={handleStopEditingParticipant}
-                  className={styles.warningTextButton}
-                >
-                  Stop editing
-                </button>
-              </p>
-            </div>
-          ) : null;
-        })()}
-
-        {/* Participation closed banner (non-creators) */}
-        {!isCreator && schedule.acceptParticipation === false && (
-          <div className={cx(styles.panel, styles.panelDanger, styles.spaceBottomMedium)}>
-            <p className={styles.errorText}>
-              The creator has closed participation for this schedule. You cannot make changes to your availability.
-            </p>
-          </div>
-        )}
-
-        {/* Blocked user banner */}
-        {!isCreator && profile && schedule.blockedProfileIds?.includes(profile._id as string) && (
-          <div className={cx(styles.panel, styles.panelDanger, styles.spaceBottomMedium)}>
-            <p className={styles.errorText}>
-              You have been blocked from participating in this schedule.
-            </p>
-          </div>
-        )}
-
-        {/* Non-current week banner for recurring schedules */}
-        {schedule.type === "recurring" && weekOffset !== 0 && (
-          <div className={cx(styles.panel, styles.panelWarning, styles.spaceBottomMedium)}>
-            <p className={styles.warningText}>
-              Nomination changes made on non-current weeks are one-off exceptions.{" "}
-              <button
-                onClick={() => setWeekOffset(0)}
-                className={styles.warningTextButton}
-              >
-                Click 'Today'
-              </button>{" "}
-              to update nominations for recurring weeks.
-            </p>
-          </div>
-        )}
-
-        {/* Anonymous user prompt */}
-        {showDisplayNamePrompt && (
-          <DisplayNamePrompt
-            currentName={displayName}
-            onSubmit={handleDisplayNameSubmit}
-            autoFocus={!isMobile}
+      <main className={styles.scheduleMain}>
+        {!showDisplayNamePrompt && scheduleControls}
+        <div
+          ref={scheduleScrollRef}
+          className={styles.scheduleScroll}
+          role="region"
+          aria-label="Schedule grid"
+          tabIndex={0}
+        >
+          {showDisplayNamePrompt && scheduleControls}
+          <WeeklyGrid
+            scrollViewportRef={scheduleScrollRef}
+            schedule={schedule}
+            profileId={effectiveProfileId}
+            userTimezone={timezone}
+            selectionTimezone={selectionTimezone}
+            weekStartDay={weekStartDay}
+            showDayCopyPaste={profile?.showDayCopyPaste}
+            nominationHoverEnabled={profile?.nominationHoverEnabled}
+            nominationHoverDistancePx={profile?.nominationHoverDistancePx}
+            selectMode={activeSelectMode}
+            allowMode={allowMode}
+            weekOffset={weekOffset}
+            canInteract={canInteract || !!editingProfileId}
+            isCreator={!!isCreator}
+            canLock={!!canLock}
+            creatorMode={editingProfileId ? "nominate" : creatorMode}
+            onCellChange={handleCellChange}
+            onBatchChange={handleBatchChange}
+            onCreatorSlotChange={handleCreatorSlotChange}
           />
-        )}
-
-        {/* Controls bar */}
-        <div className={styles.toolbar}>
-          {/* Apply mode / Select mode */}
-          <div className={styles.inlineClusterTight}>
-            <label htmlFor="apply-mode" className={styles.calendarLabel} title={applyHelp}>Apply:</label>
-            <select
-              id="apply-mode"
-              value={inLimitMode ? allowMode : activeSelectMode}
-              onChange={(e) => inLimitMode
-                ? setAllowMode(e.target.value as AllowMode)
-                : setSelectMode(e.target.value as SelectMode)}
-              className={styles.selectControl}
-              title={applyHelp}
-            >
-              {applyOptions.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
-            </select>
-          </div>
-
-          {/* Legend */}
-          <div className={styles.legend}>
-            <span className={styles.legendItem}>
-              <span className={cx(styles.legendSwatch, styles.canDoSwatch)}></span>
-              Can Do
-            </span>
-            {!schedule.disallowCantDo && (
-              <span className={styles.legendItem}>
-                <span className={cx(styles.legendSwatch, styles.cantDoSwatch)}></span>
-                Can&apos;t Do
-              </span>
-            )}
-            <span className={styles.legendItem}>
-              <span className={cx(styles.legendSwatch, styles.maybeSwatch)}></span>
-              Maybe
-            </span>
-          </div>
-
-          {/* Creator mode buttons (radio-style) */}
-          {isCreator && (
-            <div className={cx(styles.inlineClusterTight, styles.toolbarSpacer)}>
-              <button
-                onClick={() => setCreatorMode("limit")}
-                className={cx(
-                  styles.modeButton,
-                  creatorMode === "limit"
-                    ? cx(styles.modeButtonActive, styles.modeLimitActive)
-                    : undefined,
-                )}
-              >
-                Allow/Disallow
-              </button>
-              <button
-                onClick={() => setCreatorMode("nominate")}
-                className={cx(
-                  styles.modeButton,
-                  creatorMode === "nominate"
-                    ? cx(styles.modeButtonActive, styles.modeNominateActive)
-                    : undefined,
-                )}
-              >
-                Nominate
-              </button>
-              <button
-                onClick={() => setCreatorMode("lock")}
-                className={cx(
-                  styles.modeButton,
-                  creatorMode === "lock"
-                    ? cx(styles.modeButtonActive, styles.modeLockActive)
-                    : undefined,
-                )}
-              >
-                Lock In
-              </button>
-            </div>
-          )}
-
-          {/* Lock In Time toggle for non-creator lock editors */}
-          {!isCreator && canLock && (
-            <button
-              onClick={() => setCreatorMode(creatorMode === "lock" ? null : "lock")}
-              className={cx(
-                styles.modeButton,
-                styles.toolbarSpacer,
-                creatorMode === "lock"
-                  ? cx(styles.modeButtonActive, styles.modeLockActive)
-                  : undefined,
-              )}
-            >
-              Lock In Time
-            </button>
-          )}
-
-          {!isMobile && participantsMenu}
-          {!isMobile && availabilitiesMenu}
-
-          {/* Clear button */}
-          {canInteract && (
-            <button
-              onClick={() => setShowClearModal(true)}
-              className={styles.modeButtonDanger}
-            >
-              Clear
-            </button>
-          )}
-
-          {/* Week navigation */}
-          <div className={cx(styles.inlineClusterTight, styles.weekNavigation)}>
-            {openingWeekOffset === 0 && weekOffset !== 0 && (
-              <button
-                type="button"
-                onClick={() => setWeekOffset(0)}
-                className={styles.buttonSecondarySmall}
-              >
-                Today
-              </button>
-            )}
-            <button
-              onClick={handleWeekBack}
-              disabled={!canGoBack()}
-              className={styles.navButton}
-              title="Previous week"
-              aria-label="Previous week"
-            >
-              <ArrowLeft className={styles.iconSm} aria-hidden="true" />
-            </button>
-            <span className={styles.weekRange}>
-              {`${weekDates[0].toFormat("MMM d")} – ${weekDates[6].toFormat("MMM d, yyyy")}`}
-            </span>
-            <button
-              onClick={handleWeekForward}
-              disabled={!canGoForward}
-              className={cx(styles.navButton, highlightNextWeek && styles.navButtonFutureWeek)}
-              title="Next week"
-              aria-label="Next week"
-            >
-              <ArrowRight className={styles.iconSm} aria-hidden="true" />
-            </button>
-          </div>
         </div>
-
-        {/* The Grid */}
-        <WeeklyGrid
-          schedule={schedule}
-          profileId={effectiveProfileId}
-          userTimezone={timezone}
-          selectionTimezone={selectionTimezone}
-          weekStartDay={weekStartDay}
-          showDayCopyPaste={profile?.showDayCopyPaste}
-          nominationHoverEnabled={profile?.nominationHoverEnabled}
-          nominationHoverDistancePx={profile?.nominationHoverDistancePx}
-          selectMode={activeSelectMode}
-          allowMode={allowMode}
-          weekOffset={weekOffset}
-          canInteract={canInteract || !!editingProfileId}
-          isCreator={!!isCreator}
-          canLock={!!canLock}
-          creatorMode={editingProfileId ? "nominate" : creatorMode}
-          onCellChange={handleCellChange}
-          onBatchChange={handleBatchChange}
-          onCreatorSlotChange={handleCreatorSlotChange}
-        />
       </main>
 
       {showSummaryModal && (

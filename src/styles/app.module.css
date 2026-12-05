@@ -19,7 +19,6 @@
 }
 
 .main,
-.mainWide,
 .mainNarrow {
   width: 100%;
   margin-inline: auto;
@@ -30,14 +29,38 @@
   max-width: 64rem;
 }
 
-.mainWide {
+.scheduleMain {
   display: flex;
-  max-width: 80rem;
   min-height: 0;
   flex: 1 1 auto;
   flex-direction: column;
-  overflow: hidden;
-  padding-block: var(--space-4);
+}
+
+.scheduleControls,
+.gridRoot {
+  width: 100%;
+  max-width: 80rem;
+  margin-inline: auto;
+}
+
+.scheduleControls {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  padding: var(--space-4) var(--space-4) 0;
+}
+
+.scheduleScroll {
+  min-height: 0;
+  flex: 1 1 auto;
+  overflow: auto;
+  container-type: inline-size;
+  isolation: isolate;
+}
+
+.scheduleScroll > .scheduleControls {
+  position: sticky;
+  left: 0;
 }
 
 .mainNarrow {
@@ -1701,6 +1724,9 @@ input:disabled {
 }
 
 .gridNotice {
+  position: sticky;
+  left: var(--grid-inline-padding);
+  width: min(100%, calc(100cqi - 2 * var(--grid-inline-padding)));
   margin-bottom: var(--space-3);
   padding: var(--space-2) var(--space-3);
   border: 1px solid var(--color-warning-soft-border);
@@ -1711,34 +1737,15 @@ input:disabled {
 }
 
 .gridRoot {
-  position: relative;
-  display: flex;
-  min-height: 0;
-  flex: 1 1 auto;
-  flex-direction: column;
+  --grid-inline-padding: var(--space-4);
+  min-width: calc(640px + 2 * var(--grid-inline-padding));
+  padding: 0 var(--grid-inline-padding) var(--space-4);
 }
 
 .gridContainer {
-  min-height: 0;
-  flex: 1 1 auto;
-  overflow: auto;
   border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-lg);
   background: var(--color-surface);
-}
-
-.gridContainer::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
-}
-
-.gridContainer::-webkit-scrollbar-thumb {
-  border-radius: var(--radius-md);
-  background: var(--color-border-strong);
-}
-
-.gridContainer::-webkit-scrollbar-track {
-  background: var(--color-page);
 }
 
 .noInteract {
@@ -1749,7 +1756,6 @@ input:disabled {
 
 .scheduleTable {
   width: 100%;
-  min-width: 640px;
   border-collapse: collapse;
 }
 
@@ -2442,20 +2448,18 @@ tr:has(> .gridCell:hover) > .timeCell {
     min-height: 2.75rem;
   }
 
-  .mainWide {
-    overflow-y: auto;
-  }
-
-  .mainWide > :not(.gridRoot) {
-    flex-shrink: 0;
+  .scheduleMain > .scheduleControls {
+    max-height: calc(100% - min(12rem, 40dvh));
+    overflow: auto;
   }
 
   .gridRoot {
-    min-height: 12rem;
+    --grid-inline-padding: 0px;
   }
 
-  .guestSchedule .gridRoot {
-    flex: none;
+  .gridContainer {
+    border-inline: 0;
+    border-radius: 0;
   }
 
   .displayNameInput {

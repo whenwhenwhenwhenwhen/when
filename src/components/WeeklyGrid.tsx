@@ -1,5 +1,5 @@
 import { useRef, useCallback, useState, useEffect, useMemo } from "react";
-import type { PointerEvent } from "react";
+import type { PointerEvent, RefObject } from "react";
 import { createPortal } from "react-dom";
 import { DateTime } from "luxon";
 import { CalendarDays, Check, ClipboardPaste, Copy } from "lucide-react";
@@ -68,6 +68,7 @@ interface Schedule {
 }
 
 interface Props {
+  scrollViewportRef?: RefObject<HTMLDivElement | null>;
   schedule: Schedule;
   profileId: Id<"userProfiles"> | null;
   userTimezone: string;
@@ -186,6 +187,7 @@ function getSelectionViewerCell(
 }
 
 export function WeeklyGrid({
+  scrollViewportRef,
   schedule,
   profileId,
   userTimezone,
@@ -227,11 +229,16 @@ export function WeeklyGrid({
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") close();
     };
+    const handleScroll = (event: Event) => {
+      if (event.target instanceof Node && event.target.contains(gridRef.current)) close();
+    };
     window.addEventListener("resize", close);
     document.addEventListener("keydown", handleKeyDown);
+    document.addEventListener("scroll", handleScroll, true);
     return () => {
       window.removeEventListener("resize", close);
       document.removeEventListener("keydown", handleKeyDown);
+      document.removeEventListener("scroll", handleScroll, true);
     };
   }, [nominationAnchor, nominationHoverEnabled]);
 
@@ -1016,7 +1023,6 @@ export function WeeklyGrid({
         ref={gridRef}
         tabIndex={-1}
         className={styles.gridContainer}
-        onScroll={() => setNominationHover(null)}
       >
         <table
           className={cx(
@@ -1254,7 +1260,7 @@ export function WeeklyGrid({
         <AvailabilitySelectionToolbar
           startCell={cellRefs.current.get(`${Math.min(selectedRange.start.dayIndex, selectedRange.end.dayIndex)},${Math.min(selectedRange.start.timeIndex, selectedRange.end.timeIndex)}`)!}
           endCell={cellRefs.current.get(`${Math.max(selectedRange.start.dayIndex, selectedRange.end.dayIndex)},${Math.max(selectedRange.start.timeIndex, selectedRange.end.timeIndex)}`)!}
-          container={gridRef.current!}
+          container={scrollViewportRef?.current ?? gridRef.current!}
           count={selectedCells.length}
           disallowCantDo={schedule.disallowCantDo}
           onApply={applySelectedState}
