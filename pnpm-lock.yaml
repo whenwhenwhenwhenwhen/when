@@ -187,10 +187,10 @@ importers:
     dependencies:
       '@clammet/convex-googly-auth':
         specifier: file:vendor/clammet-convex-googly-auth-1.1.0-when.0.tgz
-        version: file:vendor/clammet-convex-googly-auth-1.1.0-when.0.tgz(convex@1.51.0(react@19.3.1))(react@19.3.1)
+        version: file:vendor/clammet-convex-googly-auth-1.1.0-when.0.tgz(convex@1.51.1(react@19.3.1))(react@19.3.1)
       convex:
-        specifier: 1.51.0
-        version: 1.51.0(react@19.3.1)
+        specifier: 1.51.1
+        version: 1.51.1(react@19.3.1)
       lucide-react:
         specifier: 1.83.0
         version: 1.83.0(@types/react@19.3.3)(react@19.3.1)
@@ -230,7 +230,7 @@ importers:
         version: 10.0.7
       convex-test:
         specifier: 0.0.75
-        version: 0.0.75(convex@1.51.0(react@19.3.1))
+        version: 0.0.75(convex@1.51.1(react@19.3.1))
       jsdom:
         specifier: 31.0.1
         version: 31.0.1
@@ -788,8 +788,8 @@ packages:
     peerDependencies:
       convex: ^1.46.0
 
-  convex@1.51.0:
-    resolution: {integrity: sha512-Y5gS+JmT2JBq76S3CrQDrdL/Ijs4ZRKsvz3cu5EmHf/QxW18QrHunb5j9WC6lAbWbWc/gvmqpa5lvXzLXFQVJA==}
+  convex@1.51.1:
+    resolution: {integrity: sha512-LAtNLHcSmLJrzIGi+NieEqeDrRv5APTeNFaNsp7PVY98LM4e5VDZer8JRoGe0mXCcg2oAVOUTsP4QjivKkOiow==}
     engines: {node: '>=22.0.0', npm: '>=7.0.0'}
     hasBin: true
     peerDependencies:
@@ -1314,9 +1314,9 @@ snapshots:
 
   '@babel/runtime@7.29.15': {}
 
-  '@clammet/convex-googly-auth@file:vendor/clammet-convex-googly-auth-1.1.0-when.0.tgz(convex@1.51.0(react@19.3.1))(react@19.3.1)':
+  '@clammet/convex-googly-auth@file:vendor/clammet-convex-googly-auth-1.1.0-when.0.tgz(convex@1.51.1(react@19.3.1))(react@19.3.1)':
     dependencies:
-      convex: 1.51.0(react@19.3.1)
+      convex: 1.51.1(react@19.3.1)
       react: 19.3.1
 
   '@edge-runtime/primitives@6.0.0': {}
@@ -1628,11 +1628,11 @@ snapshots:
       tree-kill: 1.2.2
       yargs: 18.0.0
 
-  convex-test@0.0.75(convex@1.51.0(react@19.3.1)):
+  convex-test@0.0.75(convex@1.51.1(react@19.3.1)):
     dependencies:
-      convex: 1.51.0(react@19.3.1)
+      convex: 1.51.1(react@19.3.1)
 
-  convex@1.51.0(react@19.3.1):
+  convex@1.51.1(react@19.3.1):
     dependencies:
       esbuild: 0.27.0
       prettier: 3.10.1
