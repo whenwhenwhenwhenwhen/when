@@ -229,8 +229,8 @@ importers:
         specifier: 10.1.0
         version: 10.1.0
       convex-test:
-        specifier: 0.0.75
-        version: 0.0.75(convex@1.51.1(react@19.3.1))
+        specifier: 0.0.76
+        version: 0.0.76(convex@1.51.1(react@19.3.1))
       jsdom:
         specifier: 31.0.1
         version: 31.0.1
@@ -783,8 +783,8 @@ packages:
     engines: {node: '>=22'}
     hasBin: true
 
-  convex-test@0.0.75:
-    resolution: {integrity: sha512-gdy/Hbk9ElB0cc8YDMUsNaI1b1sJlCAkgg1e8nUAzMHuJQWjrErs53IFsyWHene+Grbhi/S9s8lK5WE81/CFoA==}
+  convex-test@0.0.76:
+    resolution: {integrity: sha512-I0btEK1YAdqUMm056EEJOQk5IMmQvWlOg5jvPH7Q/yuw0M0RNQSmS+14s8VpAy5Lt3Ww9xUwt9JZtS7b6oAvPQ==}
     peerDependencies:
       convex: ^1.46.0
 
@@ -1632,7 +1632,7 @@ snapshots:
       tree-kill: 1.2.2
       yargs: 18.2.0
 
-  convex-test@0.0.75(convex@1.51.1(react@19.3.1)):
+  convex-test@0.0.76(convex@1.51.1(react@19.3.1)):
     dependencies:
       convex: 1.51.1(react@19.3.1)
 
