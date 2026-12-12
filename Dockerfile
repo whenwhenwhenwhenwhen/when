@@ -1,5 +1,5 @@
 # Stage 1: Build the architecture-independent frontend on the native platform
-FROM --platform=$BUILDPLATFORM node:24.23.0-alpine@sha256:c20202e30389495313c0525dea9595a486ff2b09dda6bdf40bf95706e2498a54 AS builder
+FROM --platform=$BUILDPLATFORM node:26.14.0-alpine@sha256:0b8e30cad39525bc7475b098af04fae90f37a981945a51bc129288087ec9129f AS builder
 
 # Enable corepack for pnpm
 RUN corepack enable pnpm
